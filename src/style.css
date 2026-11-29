@@ -2,6 +2,8 @@
 :root{font-family:Inter,system-ui,sans-serif;color:#f4efff;background:#080711}
 *{box-sizing:border-box}html,body,#game{margin:0;width:100%;height:100%;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
+#game::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(3,2,9,.28) 100%);box-shadow:inset 0 0 110px rgba(0,0,0,.28)}
+#game::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.035) 4px);mix-blend-mode:soft-light}
 #hud{position:fixed;inset:0;pointer-events:none}
 .brand{position:absolute;top:22px;left:26px;font:600 13px Cinzel,serif;letter-spacing:.18em;text-shadow:0 2px 12px #000}
 .brand span{display:block;margin-top:6px;font:10px Inter,sans-serif;letter-spacing:.2em;color:#b6a6d4}
