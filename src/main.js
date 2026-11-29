@@ -61,9 +61,9 @@ composer.addPass(ambientOcclusion);
 
 const bloom = new UnrealBloomPass(
   new THREE.Vector2(innerWidth, innerHeight),
-  0.28, // restrained glow strength
-  0.32, // soft spread
-  0.86  // only the brightest emissive details bloom
+  0.42, // vivid bioluminescent accents
+  0.48, // soft magical halo
+  0.74  // let luminous plants and runes glow clearly
 );
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -163,12 +163,12 @@ for(let i=0;i<pos.count;i++){
   pos.setY(i,hill+clearingDip);
 }
 groundGeo.computeVertexNormals();
-const groundMat=material(0x17194d,1);
-groundMat.map=grainTexture(0x25265f,35); groundMat.map.repeat.set(12,12);
+const groundMat=material(0x30358f,.96);
+groundMat.map=grainTexture(0x3b43a8,28); groundMat.map.repeat.set(12,12);
 const ground=new THREE.Mesh(groundGeo,groundMat); ground.receiveShadow=true; forestWorld.add(ground);
 
 // A soft, irregular path winds through the clearing.
-const pathMat=material(0x28245e,.98);
+const pathMat=material(0x45458f,.96);
 const path=new THREE.Mesh(new THREE.PlaneGeometry(3.8,32,1,20),pathMat);
 path.rotation.x=-Math.PI/2; path.position.set(.1,.015,-9); path.receiveShadow=true; forestWorld.add(path);
 for(let i=0;i<24;i++){
@@ -178,21 +178,21 @@ for(let i=0;i<24;i++){
 }
 
 // Cold moonlight, distant haze and restrained pools of bioluminescent color.
-const forestAmbient=new THREE.HemisphereLight(0x9ba9d8,0x08051c,.78); forestWorld.add(forestAmbient);
-const forestMoon=new THREE.DirectionalLight(0xb7c4ef,2.35);
+const forestAmbient=new THREE.HemisphereLight(0xb7c8ff,0x28205f,1.18); forestWorld.add(forestAmbient);
+const forestMoon=new THREE.DirectionalLight(0xc8d5ff,3.15);
 forestMoon.position.set(-5,12,-13); forestMoon.castShadow=true;
 forestMoon.shadow.mapSize.set(2048,2048); forestMoon.shadow.camera.left=-18; forestMoon.shadow.camera.right=18;
 forestMoon.shadow.camera.top=14; forestMoon.shadow.camera.bottom=-14; forestWorld.add(forestMoon);
 const forestMoonDisc=new THREE.Mesh(new THREE.CircleGeometry(1.12,64),new THREE.MeshBasicMaterial({color:0xdce7ff}));
 forestMoonDisc.position.set(0,7.8,-27); forestWorld.add(forestMoonDisc);
-const moonGlow=new THREE.PointLight(0xaab9ff,26,38,2); moonGlow.position.set(0,6.5,-24); forestWorld.add(moonGlow);
-const bluePool=new THREE.PointLight(0x535cff,13,24,2); bluePool.position.set(0,2.8,-9); forestWorld.add(bluePool);
-const cyanPool=new THREE.PointLight(0x28c9e8,7,9,2); cyanPool.position.set(-3,.7,-3); forestWorld.add(cyanPool);
-const pinkPool=new THREE.PointLight(0xc45be8,6,8,2); pinkPool.position.set(4,.65,-5); forestWorld.add(pinkPool);
+const moonGlow=new THREE.PointLight(0xb8c8ff,34,42,2); moonGlow.position.set(0,6.5,-24); forestWorld.add(moonGlow);
+const bluePool=new THREE.PointLight(0x6878ff,18,27,2); bluePool.position.set(0,2.8,-9); forestWorld.add(bluePool);
+const cyanPool=new THREE.PointLight(0x19eaff,11,12,2); cyanPool.position.set(-3,.7,-3); forestWorld.add(cyanPool);
+const pinkPool=new THREE.PointLight(0xe35cff,9,10,2); pinkPool.position.set(4,.65,-5); forestWorld.add(pinkPool);
 
 // Painterly dark trunks, broad silhouettes and crooked branches frame the clearing.
-const bark=material(0x17142d,.98), barkEdge=material(0x40305f,.9), barkHighlight=material(0x625080,.88);
-const canopy=[material(0x111344,1),material(0x17164f,1),material(0x201957,1)];
+const bark=material(0x211d4b,.96), barkEdge=material(0x51447e,.88), barkHighlight=material(0x8974bd,.82);
+const canopy=[material(0x252b82,.98),material(0x30318e,.96),material(0x402c91,.95),material(0x263f9a,.94)];
 const cyanVine=material(0x00eaff,.34,0,0x00cfff,3.4);
 const pinkVine=material(0xed36ff,.38,0,0xc400ff,2.2);
 function tube(points,r,mat,parent=forestWorld,segments=32){
@@ -219,8 +219,8 @@ for(let i=0;i<30;i++){
   addForestTree(x,z,6.2+Math.random()*4.5,(Math.random()-.5)*1.4);
 }
 // Close black branch silhouettes hang into the upper corners, like the reference.
-tube([[-8,8,2],[-6.5,7.4,1.4],[-5.2,7.7,.8],[-3.7,7.1,.2],[-2.5,7.6,-.4]],.32,material(0x070817,1));
-tube([[8,8,1],[6.6,7.5,.7],[5.2,7.7,.1],[3.8,7.1,-.4],[2.6,7.4,-1]],.34,material(0x070817,1));
+tube([[-8,8,2],[-6.5,7.4,1.4],[-5.2,7.7,.8],[-3.7,7.1,.2],[-2.5,7.6,-.4]],.19,material(0x17153d,.98));
+tube([[8,8,1],[6.6,7.5,.7],[5.2,7.7,.1],[3.8,7.1,-.4],[2.6,7.4,-1]],.2,material(0x17153d,.98));
 
 // The fallen ancient tree is the dominant foreground landmark.
 // Its long hollow trunk points toward the player, with a readable dark opening.
@@ -301,8 +301,65 @@ for(let i=0;i<40;i++){
   const bloom=new THREE.Mesh(new THREE.SphereGeometry(.055+Math.random()*.045,10,8),new THREE.MeshBasicMaterial({color:i%2?0x00edff:0xf04dff}));
   bloom.position.set(x,.32,z); forestWorld.add(bloom);
 }
+
+// Dense blue-violet leaf clusters soften the tree silhouettes and add storybook depth.
+const leafMats=[
+  material(0x3444a8,.78,0,0x101b58,.35),
+  material(0x4b3baf,.76,0,0x24106b,.45),
+  material(0x245fba,.72,0,0x063d82,.5),
+  material(0x673ca5,.76,0,0x35105e,.42)
+];
+for(let i=0;i<105;i++){
+  const side=i%2?1:-1, row=Math.floor(i/2);
+  const x=side*(4.8+Math.random()*6.8), z=-1-row*.46+(Math.random()-.5)*2.2;
+  const cluster=new THREE.Group(); cluster.position.set(x,4.3+Math.random()*4.1,z);
+  cluster.rotation.set((Math.random()-.5)*.7,Math.random()*Math.PI,(Math.random()-.5)*.8);
+  const count=4+Math.floor(Math.random()*5);
+  for(let j=0;j<count;j++){
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(.42+Math.random()*.38,10,8),leafMats[Math.floor(Math.random()*leafMats.length)]);
+    leaf.position.set((Math.random()-.5)*1.5,(Math.random()-.5)*1.1,(Math.random()-.5)*1.1);
+    leaf.scale.set(1.25,.38,.72); leaf.rotation.z=(Math.random()-.5)*.9;
+    cluster.add(leaf);
+  }
+  forestWorld.add(cluster);
+}
+// Cyan and violet living ribbons spiral around the nearest trunks.
+for(const [x,z,h] of [[-6.2,-2,7.2],[6.4,-3,8.1],[-7.4,-8,8],[7.7,-10,7.5]]){
+  const pts=[];
+  for(let j=0;j<=30;j++){
+    const t=j/30, a=t*Math.PI*5;
+    pts.push([x+Math.cos(a)*(.43+t*.12),.35+t*h,z+Math.sin(a)*(.43+t*.12)]);
+  }
+  tube(pts,.035,cyanVine,forestWorld,80);
+  const accent=pts.filter((_,i)=>i%3===0);
+  tube(accent,.018,pinkVine,forestWorld,30);
+}
+// Fern-like luminous fronds along the path edges.
+for(let i=0;i<34;i++){
+  const x=(i%2?1:-1)*(2.4+Math.random()*5.5), z=-1-Math.random()*15;
+  const fern=new THREE.Group(); fern.position.set(x,.04,z); forestWorld.add(fern);
+  const stem=tube([[0,0,0],[0,.28,0],[0,.58,-.08],[0,.82,-.16]],.018,grassCyan,fern,18);
+  for(let side of [-1,1]) for(let j=0;j<5;j++){
+    const leaf=new THREE.Mesh(new THREE.ConeGeometry(.085,.36,7),j%2?grassCyan:grassPink);
+    leaf.position.set(side*(.12+j*.025),.2+j*.115,-.02-j*.025);
+    leaf.rotation.z=side*(Math.PI/2-.28); fern.add(leaf);
+  }
+}
+// Small five-petal flowers give the clearing bright, readable color accents.
+const petalMats=[new THREE.MeshBasicMaterial({color:0xff69f5}),new THREE.MeshBasicMaterial({color:0x62f5ff}),new THREE.MeshBasicMaterial({color:0xc18aff})];
+for(let i=0;i<52;i++){
+  const x=(Math.random()-.5)*14,z=-.8-Math.random()*16;
+  const flower=new THREE.Group(); flower.position.set(x,.08,z); forestWorld.add(flower);
+  for(let p=0;p<5;p++){
+    const a=p*Math.PI*2/5, petal=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),petalMats[i%3]);
+    petal.position.set(Math.cos(a)*.105,.035,Math.sin(a)*.105); petal.scale.set(1,.48,1); flower.add(petal);
+  }
+  const heart=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0xffe8a3}));
+  heart.position.y=.055; flower.add(heart);
+}
+
 // A pale patch of mist catches moonbeams behind the clearing.
-const mistMat=new THREE.MeshBasicMaterial({color:0x7185ff,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide});
+const mistMat=new THREE.MeshBasicMaterial({color:0x9bb5ff,transparent:true,opacity:.085,depthWrite:false,side:THREE.DoubleSide});
 for(let i=0;i<8;i++){
   const mist=new THREE.Mesh(new THREE.PlaneGeometry(9+Math.random()*5,1.2+Math.random()*1.2),mistMat);
   mist.position.set((Math.random()-.5)*7,1.3+i*.42,-13-i*.8); forestWorld.add(mist);
@@ -509,7 +566,7 @@ function startCinematic(){
 }
 function placeArrival(){
   homeWorld.visible=false; introGroup.visible=false; room.visible=false; portal.visible=false; particles.visible=false;
-  forestWorld.visible=true; scene.background=new THREE.Color(0x080a48); scene.fog=new THREE.Fog(0x080a48,9,34);
+  forestWorld.visible=true; scene.background=new THREE.Color(0x26368f); scene.fog=new THREE.Fog(0x26368f,13,42);
   const arrival = new THREE.Group(); forestWorld.add(arrival);
   for(const id of ['cletus','maddie','scott']){
     const actor=createCharacterInstance(CHARACTERS.find(item=>item.id===id));
