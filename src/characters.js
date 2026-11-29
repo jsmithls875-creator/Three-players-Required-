@@ -33,108 +33,114 @@ function limb(group, a, b, radiusA, radiusB, material) {
 function makeHuman(character) {
   const group = new THREE.Group();
   group.userData.blinkParts = [];
-  const skin = mat(character.skin, .88), hair = mat(character.hair), shirt = mat(character.outfit), trousers = mat(character.pants), shoes = mat(0x24232a, .55);
-  const eyeWhite = mat(0xf2e9df, .38), iris = mat(0x4b352c, .35), pupil = mat(0x17131a, .2), feature = mat(0x704b40);
-  // Natural human proportions: head, neck, shoulders, torso, articulated limbs.
-  mesh(group, new THREE.CapsuleGeometry(.235, .49, 8, 16), shirt, [0,1.05,0]);
-  mesh(group, new THREE.CylinderGeometry(.075,.085,.16,16), skin, [0,1.43,0]);
-  mesh(group, new THREE.SphereGeometry(.205,32,24), skin, [0,1.68,0], [1,.99,.9]);
-  // Ears, nose, eyes and brows make the face read as human rather than a blank mannequin.
+  const skin = mat(character.skin, .9), hair = mat(character.hair, .82), shirt = mat(character.outfit, .88), trousers = mat(character.pants, .9), shoes = mat(0x24232a, .62);
+  const eyeWhite = mat(0xe9e4df, .48), iris = mat(0x514039, .4), pupil = mat(0x17131a, .28), feature = mat(0x80594c);
+  const seam = mat(0xffffff, .92);
+  const add = (geometry, material, position, scale) => mesh(group, geometry, material, position, scale);
+  const smoothLimb = (a,b,r1,r2,material) => {
+    const p1=new THREE.Vector3(...a), p2=new THREE.Vector3(...b), d=p2.clone().sub(p1);
+    const part=mesh(group,new THREE.CylinderGeometry(r2,r1,d.length(),24,2),material,[0,0,0]);
+    part.position.copy(p1).add(p2).multiplyScalar(.5);
+    part.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+    return part;
+  };
+  // More natural adult proportions: smaller head, longer legs, shaped shoulders and waist.
+  const torsoProfile = [
+    new THREE.Vector2(.145,-.47), new THREE.Vector2(.19,-.39), new THREE.Vector2(.205,-.18),
+    new THREE.Vector2(.235,.12), new THREE.Vector2(.29,.31), new THREE.Vector2(.255,.43),
+    new THREE.Vector2(.12,.48), new THREE.Vector2(0,.48)
+  ];
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,32),shirt);
+  torso.position.set(0,1.03,0); torso.castShadow=true; torso.receiveShadow=true; group.add(torso);
+  // Neck and softly shaped head, with ears and a subtle jaw.
+  add(new THREE.CylinderGeometry(.065,.075,.16,24),skin,[0,1.49,0]);
+  add(new THREE.SphereGeometry(.174,40,32),skin,[0,1.69,0],[.91,1.12,.88]);
+  add(new THREE.SphereGeometry(.125,28,20),skin,[0,1.605,.015],[.9,.62,.82]);
   for (const side of [-1,1]) {
-    mesh(group, new THREE.SphereGeometry(.052,16,12), skin, [side*.205,1.68,0], [.7,1, .7]);
-    const eyePart=mesh(group, new THREE.SphereGeometry(.038,16,12), eyeWhite, [side*.078,1.705,.174], [1,.82,.55]);
+    add(new THREE.SphereGeometry(.038,20,16),skin,[side*.166,1.68,0],[.72,1,.72]);
+    const eyePart=add(new THREE.SphereGeometry(.025,20,16),eyeWhite,[side*.064,1.704,.148],[1,.82,.48]);
     group.userData.blinkParts.push(eyePart);
-    mesh(group, new THREE.SphereGeometry(.019,12,10), iris, [side*.078,1.704,.196]);
-    mesh(group, new THREE.SphereGeometry(.009,10,8), pupil, [side*.078,1.704,.211]);
-    const brow = mesh(group, new THREE.CapsuleGeometry(.012,.065,3,8), hair, [side*.078,1.77,.177]);
-    brow.rotation.z = side*.12;
+    add(new THREE.SphereGeometry(.013,16,12),iris,[side*.064,1.704,.161],[1,1,.55]);
+    add(new THREE.SphereGeometry(.0065,12,10),pupil,[side*.064,1.704,.169]);
+    add(new THREE.SphereGeometry(.004,8,8),seam,[side*.059,1.712,.173]);
+    const brow=add(new THREE.CapsuleGeometry(.008,.047,3,8),hair,[side*.064,1.75,.148]);
+    brow.rotation.z=side*.1;
   }
-  mesh(group, new THREE.SphereGeometry(.035,12,10), skin, [0,1.65,.195], [.75,.8,.8]);
-  mesh(group, new THREE.CapsuleGeometry(.009,.052,3,8), feature, [0,1.57,.184], [1,.6,1]);
-  // Hair cap and distinct silhouette per person.
-  mesh(group, new THREE.SphereGeometry(.214,24,16,0,Math.PI*2,0,Math.PI*.56), hair, [0,1.77,-.005], [1.03,1,.98]);
+  add(new THREE.SphereGeometry(.026,16,12),skin,[0,1.655,.158],[.7,.85,.8]);
+  add(new THREE.SphereGeometry(.018,16,12),feature,[0,1.565,.145],[1.3,.42,.5]);
+  // Hairline and layered locks create a less toy-like silhouette.
+  add(new THREE.SphereGeometry(.179,32,20,0,Math.PI*2,0,Math.PI*.53),hair,[0,1.79,-.012],[1.02,.92,.98]);
   if (character.style === 'long') {
-    mesh(group, new THREE.CapsuleGeometry(.075,.38,5,12), hair, [-.18,1.48,-.035], [1,1,.8]);
-    mesh(group, new THREE.CapsuleGeometry(.075,.38,5,12), hair, [.18,1.48,-.035], [1,1,.8]);
-    mesh(group, new THREE.SphereGeometry(.12,16,12), hair, [0,1.78,.11], [1.5,.5,.8]);
+    for(const side of [-1,1]) {
+      const lock=add(new THREE.CapsuleGeometry(.052,.42,8,16),hair,[side*.145,1.48,-.035],[1,1,.92]);
+      lock.rotation.z=side*-.035;
+    }
+    add(new THREE.SphereGeometry(.105,24,16),hair,[0,1.79,.09],[1.45,.48,.82]);
+    // A few tapered strands break up the smooth hair curtain.
+    for(const side of [-1,1]) for(let i=0;i<3;i++)
+      add(new THREE.ConeGeometry(.018,.19,10),hair,[side*(.15+i*.012),1.34-i*.035,-.015]);
   } else if (character.style === 'swept') {
-    const sweep = mesh(group, new THREE.SphereGeometry(.15,18,12), hair, [.08,1.81,.025], [1.3,.55,1]);
-    sweep.rotation.z = -.22;
+    const fringe=add(new THREE.SphereGeometry(.145,28,18),hair,[.045,1.815,.065],[1.35,.48,.9]);
+    fringe.rotation.z=-.28;
+    add(new THREE.SphereGeometry(.12,24,16),hair,[-.09,1.79,-.07],[1,.62,.9]);
   } else {
-    mesh(group, new THREE.SphereGeometry(.13,18,12), hair, [0,1.79,.1], [1.2,.55,.8]);
+    const fringe=add(new THREE.SphereGeometry(.14,24,16),hair,[-.075,1.79,.075],[1.22,.48,.88]);
+    fringe.rotation.z=.2;
   }
-  // Scott's black over-ear headphones.
-  if (character.id === 'scott') {
-    const blackHeadphones = mat(0x101116, .38, .18);
-    for (const side of [-1, 1]) {
-      mesh(group,new THREE.SphereGeometry(.057,20,16),blackHeadphones,[side*.235,1.69,.005],[.72,1,1]);
-    }
-    const bandCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-.235,1.7,.005),
-      new THREE.Vector3(-.22,1.88,.005),
-      new THREE.Vector3(0,1.96,.005),
-      new THREE.Vector3(.22,1.88,.005),
-      new THREE.Vector3(.235,1.7,.005)
-    ]);
-    mesh(group,new THREE.TubeGeometry(bandCurve,32,.025,10,false),blackHeadphones,[0,0,0]);
-  }
-  // Maddie's signature accessories and makeup, based on the author's description.
-  if (character.id === 'maddie') {
-    const glasses = mat(0x302633, .35, .25);
-    const pinkHeadphones = mat(0xf18fbd, .42, .08);
-    const makeup = mat(0xb85d83, .45);
-    // Round glasses frames, bridge, and short temples.
-    for (const side of [-1, 1]) {
-      const lens = mesh(group, new THREE.TorusGeometry(.064,.008,8,32), glasses, [side*.078,1.705,.216]);
-      lens.scale.set(1,1,1);
-      limb(group,[side*.14,1.705,.205],[side*.25,1.72,.02],.008,.006,glasses);
-      // Subtle eyeshadow and lipstick make the makeup visible without exaggeration.
-      mesh(group,new THREE.SphereGeometry(.044,16,10),makeup,[side*.078,1.748,.18],[1,.24,.25]);
-    }
-    limb(group,[-.014,1.705,.22],[.014,1.705,.22],.008,.008,glasses);
-    mesh(group,new THREE.SphereGeometry(.032,16,10),makeup,[0,1.565,.19],[1.4,.55,.45]);
-    // Pink over-ear headphones: padded ear cups and an arched headband.
-    for (const side of [-1,1]) {
-      mesh(group,new THREE.CylinderGeometry(.052,.052,.045,24),pinkHeadphones,[side*.235,1.69,.005],[1,1,1]);
-      mesh(group,new THREE.SphereGeometry(.057,20,16),pinkHeadphones,[side*.235,1.69,.005],[.72,1,1]);
-    }
-    const bandCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-.235,1.7,.005),
-      new THREE.Vector3(-.22,1.88,.005),
-      new THREE.Vector3(0,1.96,.005),
-      new THREE.Vector3(.22,1.88,.005),
-      new THREE.Vector3(.235,1.7,.005)
-    ]);
-    mesh(group,new THREE.TubeGeometry(bandCurve,32,.025,10,false),pinkHeadphones,[0,0,0]);
-  }
-  // Arms with elbows and hands.
+  // Shoulder caps, shaped sleeves, forearms and articulated hands.
   for (const side of [-1,1]) {
-    limb(group,[side*.22,1.25,0],[side*.34,.91,.015],.075,.06,shirt);
-    limb(group,[side*.34,.91,.015],[side*.39,.62,.07],.06,.045,skin);
-    mesh(group,new THREE.SphereGeometry(.055,14,12),skin,[side*.39,.59,.075]);
-    // Legs, knees and shoes.
-    limb(group,[side*.115,.78,0],[side*.13,.42,.015],.105,.085,trousers);
-    limb(group,[side*.13,.42,.015],[side*.14,.12,.035],.08,.065,trousers);
-    mesh(group,new THREE.SphereGeometry(.09,16,12),shoes,[side*.14,.085,.11],[1,.55,1.55]);
+    add(new THREE.SphereGeometry(.105,24,18),shirt,[side*.245,1.31,0],[1,.9,.92]);
+    smoothLimb([side*.25,1.31,0],[side*.33,.98,.012],.085,.062,shirt);
+    add(new THREE.SphereGeometry(.062,18,14),shirt,[side*.33,.98,.012]);
+    smoothLimb([side*.33,.98,.012],[side*.365,.69,.045],.06,.039,skin);
+    add(new THREE.SphereGeometry(.047,18,14),skin,[side*.365,.68,.045],[.9,1,.82]);
+    // Individual fingers and thumb give the hands a human silhouette.
+    for(let finger=0;finger<4;finger++){
+      const x=side*(.34+(finger-1.5)*.018);
+      smoothLimb([x,.66,.055],[x+side*(finger-1.5)*.008,.595,.07],.009,.006,skin);
+    }
+    smoothLimb([side*.33,.665,.06],[side*.30,.615,.09],.012,.008,skin);
+    // Hip, thigh, knee, calf and shoe.
+    add(new THREE.SphereGeometry(.09,20,16),trousers,[side*.105,.77,0],[1,.85,.92]);
+    smoothLimb([side*.105,.78,0],[side*.115,.43,.008],.092,.071,trousers);
+    add(new THREE.SphereGeometry(.071,18,14),trousers,[side*.115,.42,.008]);
+    smoothLimb([side*.115,.42,.008],[side*.12,.13,.018],.067,.047,trousers);
+    add(new THREE.SphereGeometry(.075,20,14),shoes,[side*.12,.075,.075],[1,.55,1.55]);
+    // Fine cuff seams at the wrist and ankle.
+    const cuff=mat(character.outfit,.9);
+    const wrist=add(new THREE.TorusGeometry(.044,.008,8,20),cuff,[side*.36,.72,.045]);
+    wrist.rotation.x=Math.PI/2;
   }
-  // Cozy, fashionable knitwear details for Scott's polished casual look.
+  // Clothing construction details: collar, placket, seams and subtle fabric folds.
+  add(new THREE.TorusGeometry(.09,.012,10,28),mat(0x292735,.9),[0,1.43,.012],[1,.72,.85]);
+  add(new THREE.CylinderGeometry(.008,.008,.27,8),mat(0x292735,.9),[0,1.13,.205]);
+  for(let i=0;i<3;i++) add(new THREE.SphereGeometry(.012,10,8),mat(0xc7b7a8,.65),[0,1.19-i*.075,.207]);
   if (character.id === 'scott') {
-    const trim = mat(0xb8a783,.72);
-    const knit = mat(0x59647b,.92);
-    mesh(group,new THREE.TorusGeometry(.105,.022,8,24),knit,[0,1.34,.015],[1,.7,1]);
-    // Soft scarf draped over the sweater, with a short hanging end.
-    mesh(group,new THREE.TorusGeometry(.13,.035,10,28,Math.PI*1.65),trim,[0,1.34,.08],[1,.8,1]);
-    mesh(group,new THREE.CapsuleGeometry(.035,.2,5,10),trim,[.09,1.18,.18],[1,1,1]).rotation.z=-.12;
-    // Subtle sweater cuffs and hem give the outfit a layered, comfortable finish.
-    mesh(group,new THREE.TorusGeometry(.205,.018,8,28),knit,[0,.82,0],[1,.55,.8]);
-  } else {
-    mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
+    const blackHeadphones=mat(0x101116,.42,.12);
+    for(const side of [-1,1]) add(new THREE.SphereGeometry(.045,24,18),blackHeadphones,[side*.195,1.68,0],[.75,1,1]);
+    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.195,1.69,0),new THREE.Vector3(-.18,1.86,0),new THREE.Vector3(0,1.93,0),new THREE.Vector3(.18,1.86,0),new THREE.Vector3(.195,1.69,0)]);
+    const band=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.018,12,false),blackHeadphones); group.add(band);
+    const trim=mat(0xb8a783,.72);
+    add(new THREE.TorusGeometry(.12,.024,10,28,Math.PI*1.65),trim,[0,1.37,.06],[1,.8,1]);
+    add(new THREE.CapsuleGeometry(.027,.17,6,12),trim,[.075,1.19,.15]).rotation.z=-.12;
   }
-  // Cletus is tall and thin, with dark hair, per the author's description.
-  if (character.id === 'cletus') group.scale.set(.84, 1.13, .84);
-  if (character.id === 'maddie') group.scale.set(.88, 1.02, .88);
-  // Scott is shorter than Cletus but taller than Maddie, and slim.
-  if (character.id === 'scott') group.scale.set(.86, .96, .86);
+  if (character.id === 'maddie') {
+    const glasses=mat(0x302633,.38,.18), pinkHeadphones=mat(0xe58bb6,.48), makeup=mat(0xb8758a,.58);
+    for(const side of [-1,1]){
+      add(new THREE.TorusGeometry(.057,.006,8,36),glasses,[side*.064,1.704,.17]);
+      smoothLimb([side*.12,1.704,.16],[side*.22,1.70,.015],.005,.004,glasses);
+      add(new THREE.SphereGeometry(.04,16,10),makeup,[side*.064,1.738,.145],[1,.2,.2]);
+      add(new THREE.SphereGeometry(.049,24,18),pinkHeadphones,[side*.2,1.68,0],[.72,1,1]);
+    }
+    smoothLimb([-.012,1.704,.17],[.012,1.704,.17],.006,.006,glasses);
+    add(new THREE.SphereGeometry(.026,16,10),makeup,[0,1.565,.15],[1.3,.5,.4]);
+    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.2,1.69,0),new THREE.Vector3(-.18,1.86,0),new THREE.Vector3(0,1.93,0),new THREE.Vector3(.18,1.86,0),new THREE.Vector3(.2,1.69,0)]);
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.02,12,false),pinkHeadphones));
+  }
+  // Individual stature: Cletus tallest, Scott in the middle, Maddie slightly shorter.
+  if (character.id === 'cletus') group.scale.set(.86,1.12,.86);
+  if (character.id === 'maddie') group.scale.set(.92,1,.92);
+  if (character.id === 'scott') group.scale.set(.9,1.06,.9);
   return group;
 }
 function makePip() {
