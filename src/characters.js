@@ -223,4 +223,75 @@ export function createCharacterFigure(character) {
     if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
   });
   return figure;
+}using System.Collections;
+using UnityEngine;
+
+public class LifelikeCharacterMotion : MonoBehaviour
+{
+    [Header("Blink Settings")]
+    public SkinnedMeshRenderer faceMesh;
+    public int blinkBlendShapeIndex = 0;
+    public float minBlinkInterval = 2.5f;
+    public float maxBlinkInterval = 6.0f;
+    public float blinkDuration = 0.14f;
+
+    [Header("Subtle Breathing")]
+    public Transform chestBone;
+    public float breathSpeed = 1.6f;
+    public float breathAmount = 0.008f;
+
+    private Vector3 chestBaseLocalPos;
+
+    private void Start()
+    {
+        if (chestBone != null)
+            chestBaseLocalPos = chestBone.localPosition;
+
+        StartCoroutine(BlinkRoutine());
+    }
+
+    private void Update()
+    {
+        if (chestBone != null)
+        {
+            float wave = Mathf.Sin(Time.time * breathSpeed);
+            chestBone.localPosition = chestBaseLocalPos + Vector3.up * (wave * breathAmount);
+        }
+    }
+
+    private IEnumerator BlinkRoutine()
+    {
+        while (true)
+        {
+            yield return new WaitForSeconds(Random.Range(minBlinkInterval, maxBlinkInterval));
+
+            // Occasional double-blink for realism
+            int blinks = Random.value < 0.15f ? 2 : 1;
+            for (int b = 0; b < blinks; b++)
+            {
+                yield return AnimateBlink(0f, 100f, blinkDuration * 0.45f);
+                yield return AnimateBlink(100f, 0f, blinkDuration * 0.55f);
+                if (b < blinks - 1)
+                    yield return new WaitForSeconds(0.06f);
+            }
+        }
+    }
+
+    private IEnumerator AnimateBlink(float from, float to, float duration)
+    {
+        if (faceMesh == null || blinkBlendShapeIndex < 0) yield break;
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            // Smooth ease-in-out curve
+            float smoothT = t * t * (3f - 2f * t);
+            float weight = Mathf.Lerp(from, to, smoothT);
+            faceMesh.SetBlendShapeWeight(blinkBlendShapeIndex, weight);
+            yield return null;
+        }
+        faceMesh.SetBlendShapeWeight(blinkBlendShapeIndex, to);
+    }
 }
