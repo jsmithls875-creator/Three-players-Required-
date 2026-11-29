@@ -25,9 +25,36 @@
       <h1>THREE PLAYERS<br><em>REQUIRED</em></h1>
       <p class="tagline">Three enter. Who will return?</p>
       <p class="intro">A strange invitation appears on a computer screen. Something on the other side is waiting.</p>
-      <button id="startButton" class="ui-button primary">ENTER THE ROOM</button>
+      <button id="startButton" class="ui-button primary">OPEN THREE-PLAYER LOBBY</button>
         <button id="meetCastButton" class="ui-button secondary-button">MEET THE CHARACTERS</button>
       <small>Prototype chapter: The Invitation</small>
+    </div>
+    <div id="lobbyPanel" class="panel lobby-panel hidden">
+      <div class="eyebrow">THE INVITATION · PLAYER CHECK-IN</div>
+      <h2>THREE PLAYERS REQUIRED</h2>
+      <p class="lobby-subtitle" id="lobbyStatus">LOBBY STATUS: 0 / 3 PLAYERS READY</p>
+      <div class="lobby-grid">
+        <section class="lobby-card" id="lobbyCard-cletus">
+          <span class="player-number">PLAYER 01</span>
+          <h3>CLETUS</h3>
+          <p>Tall · Slim · Dark hair</p>
+          <button class="ui-button ready-button" data-ready="cletus">READY UP</button>
+        </section>
+        <section class="lobby-card" id="lobbyCard-maddie">
+          <span class="player-number">PLAYER 02</span>
+          <h3>MADDIE</h3>
+          <p>Long hair · Round glasses · Pink headphones</p>
+          <button class="ui-button ready-button" data-ready="maddie">READY UP</button>
+        </section>
+        <section class="lobby-card" id="lobbyCard-scott">
+          <span class="player-number">PLAYER 03</span>
+          <h3>SCOTT</h3>
+          <p>Dark hair · Black headphones</p>
+          <button class="ui-button ready-button" data-ready="scott">READY UP</button>
+        </section>
+      </div>
+      <p class="lobby-note">LOCAL LOBBY PREVIEW · All three slots must be confirmed before the transfer begins.</p>
+      <button id="lobbyBackButton" class="ui-button secondary-button">BACK TO TITLE</button>
     </div>
     <div id="castPanel" class="panel cast-panel hidden">
       <div class="eyebrow">THE PEOPLE BEHIND THE INVITATION</div>
@@ -43,7 +70,7 @@
       </div>
       <div class="cast-actions">
         <button id="backToTitle" class="ui-button">BACK</button>
-        <button id="enterStoryFromCast" class="ui-button primary">ENTER STORY</button>
+        <button id="enterStoryFromCast" class="ui-button primary">OPEN PLAYER LOBBY</button>
       </div>
     </div>
     <div id="mobileControls">

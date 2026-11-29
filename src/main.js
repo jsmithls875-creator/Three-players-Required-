@@ -373,7 +373,7 @@ cinematicFade.id='cinematicFade';
 document.body.appendChild(cinematicFade);
 function caption(text){cinematicCaption.textContent=text;cinematicCaption.classList.remove('hidden');}
 function startCinematic(){
-  start.classList.add('hidden'); castPanel.classList.add('hidden');
+  start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.add('hidden');
   document.body.classList.add('playing');
   cinematic=true; cinematicTime=0; cinematicPhase='conversation';
   started=false; inForest=false; room.visible=true; forestWorld.visible=false;
@@ -460,6 +460,37 @@ function nextLine(){dialogIndex++;if(dialogIndex<lines.length)say(lines[dialogIn
 document.querySelector('#continue').addEventListener('click',nextLine);
 
 const castPanel=document.querySelector('#castPanel');
+const lobbyPanel=document.querySelector('#lobbyPanel');
+const lobbyStatus=document.querySelector('#lobbyStatus');
+const lobbyReady={cletus:false,maddie:false,scott:false};
+let lobbyStartQueued=false;
+function refreshLobby(){
+  const count=Object.values(lobbyReady).filter(Boolean).length;
+  lobbyStatus.textContent=count===3?'ALL THREE PLAYERS READY · TRANSFER INITIALIZING...':`LOBBY STATUS: ${count} / 3 PLAYERS READY`;
+  if(count===3&&!lobbyStartQueued){
+    lobbyStartQueued=true;
+    setTimeout(()=>startCinematic(),900);
+  }
+}
+function readyPlayer(id){
+  if(!Object.prototype.hasOwnProperty.call(lobbyReady,id)||lobbyReady[id])return;
+  lobbyReady[id]=true;
+  const card=document.querySelector(`#lobbyCard-${id}`);
+  const button=document.querySelector(`[data-ready="${id}"]`);
+  card.classList.add('ready');
+  button.textContent='READY ✓';
+  button.disabled=true;
+  refreshLobby();
+}
+function openLobby(){
+  document.body.classList.remove('playing');
+  start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.remove('hidden');
+  room.visible=true; portal.visible=true; particles.visible=true; castStage.visible=false;
+  camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
+  refreshLobby();
+}
+document.querySelectorAll('[data-ready]').forEach(button=>button.addEventListener('click',()=>readyPlayer(button.dataset.ready)));
+document.querySelector('#lobbyBackButton').addEventListener('click',()=>{lobbyPanel.classList.add('hidden');start.classList.remove('hidden');});
 const characterStageLabel=document.querySelector('#characterStageLabel');
 const characterRole=document.querySelector('#characterRole');
 const characterNote=document.querySelector('#characterNote');
@@ -483,11 +514,11 @@ function openCharacterGallery(){
 }
 function returnToTitle(){
   document.body.classList.remove('playing');
-  castPanel.classList.add('hidden'); start.classList.remove('hidden');
+  castPanel.classList.add('hidden'); lobbyPanel.classList.add('hidden'); start.classList.remove('hidden');
   castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
   camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
 }
-function enterStory(){ startCinematic(); }
+function enterStory(){ openLobby(); }
 document.querySelector('#startButton').addEventListener('click',enterStory);
 document.querySelector('#meetCastButton').addEventListener('click',openCharacterGallery);
 document.querySelector('#backToTitle').addEventListener('click',returnToTitle);
