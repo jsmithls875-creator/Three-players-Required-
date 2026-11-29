@@ -152,13 +152,13 @@ for(let i=0;i<34;i++){
   }
 }
 // A huge fallen hollow tree anchors the clearing, with exposed roots curling into the soil.
-const fallenLog=new THREE.Group(); fallenLog.position.set(-1.15,.62,-5.15); fallenLog.rotation.z=Math.PI/2; forestWorld.add(fallenLog);
+const fallenLog=new THREE.Group(); fallenLog.position.set(-1.15,.62,-6.25); fallenLog.rotation.x=Math.PI/2; forestWorld.add(fallenLog);
 const logBody=new THREE.Mesh(new THREE.CylinderGeometry(.72,.88,5.8,16),barkLight);
 logBody.castShadow=true; logBody.receiveShadow=true; fallenLog.add(logBody);
 const hollowRim=new THREE.Mesh(new THREE.TorusGeometry(.59,.16,14,48),material(0x69528e,.82,0,0x342b86,.5));
-hollowRim.position.set(0,0,2.91); fallenLog.add(hollowRim);
+hollowRim.position.set(0,2.91,0); hollowRim.rotation.x=Math.PI/2; fallenLog.add(hollowRim);
 const hollowDark=new THREE.Mesh(new THREE.CircleGeometry(.54,40),new THREE.MeshBasicMaterial({color:0x03051d}));
-hollowDark.position.set(0,0,2.88); fallenLog.add(hollowDark);
+hollowDark.position.set(0,2.88,0); hollowDark.rotation.x=Math.PI/2; fallenLog.add(hollowDark);
 for(let i=0;i<7;i++){
   const side=i%2?1:-1, y=.12+(i%3)*.13;
   addBranch([[-1.2,y,-5.1],[-2.1*side,y-.1,-5.3],[-2.8*side,y+.15,-6.1],[-3.2*side,y+.3,-6.7]],.07,barkMat);
@@ -311,11 +311,11 @@ mobileLook.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPoi
 mobileLook.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.add(key);});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>touchMove.delete(key)));});
 interactButton.addEventListener('click',interact);
-function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x10191d);scene.fog=new THREE.Fog(0x10191d,7,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore the world beyond the screen';dialogue.classList.add('hidden');}
+function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x080a48);scene.fog=new THREE.Fog(0x080a48,9,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore the world beyond the screen';dialogue.classList.add('hidden');}
 function interact(){if(!started)return;if(inForest){say('The trees shift in the mist. The distant light is the only landmark you can make out.');return;}if(portalReady){enterForest();return;}if(activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('Move toward the computer and try again.');}
 let walkPhase=0;
 function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,2.65*dt);walkPhase+=dt*10;camera.position.x=THREE.MathUtils.clamp(camera.position.x,inForest?-18:-5.35,inForest?18:5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,inForest?-24:-5.35,inForest?5.5:5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-camera.position.y=1.65+(move.lengthSq()?Math.sin(walkPhase)*.018:0);const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08;forestFireflies.children.forEach(p=>p.position.y+=Math.sin(t*1.8+p.userData.phase)*.0015);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
+camera.position.y=1.65+(move.lengthSq()?Math.sin(walkPhase)*.018:0);const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08; markerRing.scale.setScalar(1+Math.sin(t*1.2)*.035);forestFireflies.children.forEach(p=>p.position.y=p.userData.baseY+Math.sin(t*1.4+p.userData.phase)*.16);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
