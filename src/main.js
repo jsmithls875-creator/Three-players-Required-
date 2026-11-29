@@ -455,6 +455,8 @@ function placeArrival(){
     actor.position.set(id==='cletus'?-0.85:id==='maddie'?0:0.85,0,1.0+(id==='maddie'?.25:0));
     actor.rotation.y=Math.PI;
     arrival.add(actor); forestArrivalActors.set(id,actor);
+    const asset=characterAssets.get(id);
+    if(asset?.gltf) installCharacterModel(CHARACTERS.find(item=>item.id===id),actor,asset.gltf);
   }
   camera.position.set(0,2.25,5.8); camera.lookAt(0,1.1,-1.5);
   caption('Together, they emerge into Asteria.');
