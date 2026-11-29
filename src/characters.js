@@ -1,94 +1,125 @@
 import * as THREE from 'three';
 
-// These are deliberately neutral prototype designs. Canonical appearances for
-// Cletus, Maddie, and Scott can replace the placeholders when book references
-// are available. Pip's guardian/healer role is represented by a healing light.
+// The three players are human. Their specific canonical likenesses remain
+// provisional until their descriptions from the book are supplied.
+// Pip is intentionally a non-human, dessert-inspired cat wizard/guardian.
 export const CHARACTERS = [
-  { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Prototype appearance — book details to be added', color: 0x5476a8, secondary: 0x202c48 },
-  { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Prototype appearance — book details to be added', color: 0xb66b91, secondary: 0x43243c },
-  { id: 'scott', name: 'Scott', role: 'Player character', note: 'Prototype appearance — book details to be added', color: 0x668c70, secondary: 0x243b31 },
-  { id: 'pip', name: 'Pip', role: 'Guardian healer', note: 'A guardian healer from the story', color: 0xb58be8, secondary: 0x453064 }
+  { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x30231f, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
+  { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0x75452e, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
+  { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x493a30, outfit: 0x557c68, pants: 0x303e3a, style: 'swept' },
+  { id: 'pip', name: 'Pip', role: 'Dessert cat wizard · Guardian healer', note: 'A sweet little feline spellcaster with a healing glow', skin: 0xf0c7a4, hair: 0x8b5cba, outfit: 0x70439a, pants: 0x39244f, style: 'cat' }
 ];
 
-const standard = (color, roughness = .78, metalness = 0) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const mat = (color, roughness = .78, metalness = 0, emissive = 0x000000, emissiveIntensity = 0) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity });
 
-function addLimb(group, start, end, radius, material) {
-  const a = new THREE.Vector3(...start);
-  const b = new THREE.Vector3(...end);
-  const direction = new THREE.Vector3().subVectors(b, a);
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * .82, radius, direction.length(), 10), material);
-  mesh.position.copy(a).add(b).multiplyScalar(.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
-  mesh.castShadow = true;
-  group.add(mesh);
-  return mesh;
+function mesh(group, geometry, material, position, scale) {
+  const object = new THREE.Mesh(geometry, material);
+  object.position.set(...position);
+  if (scale) object.scale.set(...scale);
+  object.castShadow = true;
+  object.receiveShadow = true;
+  group.add(object);
+  return object;
 }
-
-export function createCharacterFigure(character) {
+function limb(group, a, b, radiusA, radiusB, material) {
+  const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
+  const delta = new THREE.Vector3().subVectors(end, start);
+  const object = mesh(group, new THREE.CylinderGeometry(radiusB, radiusA, delta.length(), 16), material, [0,0,0]);
+  object.position.copy(start).add(end).multiplyScalar(.5);
+  object.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), delta.normalize());
+  return object;
+}
+function makeHuman(character) {
   const group = new THREE.Group();
-  const main = standard(character.color);
-  const dark = standard(character.secondary);
-  const skin = standard(0xb98f7d);
-  const boot = standard(0x17151f);
-  const isPip = character.id === 'pip';
-  const scale = isPip ? .78 : 1;
-  group.scale.setScalar(scale);
-
-  // Simple stylized body silhouette; deliberately not a final canonical likeness.
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(.25, .48, 4, 8),
-    main
-  );
-  torso.position.y = .91;
-  torso.castShadow = true;
-  group.add(torso);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.19, 16, 12), skin);
-  head.position.y = 1.48;
-  head.castShadow = true;
-  group.add(head);
-
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(.195, 16, 10, 0, Math.PI * 2, 0, Math.PI * .56),
-    dark
-  );
-  hair.position.y = 1.53;
-  hair.castShadow = true;
-  group.add(hair);
-
-  addLimb(group, [-.18, 1.12, 0], [-.31, .63, 0], .095, main);
-  addLimb(group, [.18, 1.12, 0], [.31, .63, 0], .095, main);
-  addLimb(group, [-.11, .62, 0], [-.13, .13, 0], .105, dark);
-  addLimb(group, [.11, .62, 0], [.13, .13, 0], .105, dark);
-
-  for (const x of [-.13, .13]) {
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(.19, .1, .3), boot);
-    foot.position.set(x, .07, .055);
-    foot.castShadow = true;
-    group.add(foot);
+  const skin = mat(character.skin, .88), hair = mat(character.hair), shirt = mat(character.outfit), trousers = mat(character.pants), shoes = mat(0x24232a, .55);
+  const eyeWhite = mat(0xf2e9df, .38), iris = mat(0x4b352c, .35), pupil = mat(0x17131a, .2), feature = mat(0x704b40);
+  // Natural human proportions: head, neck, shoulders, torso, articulated limbs.
+  mesh(group, new THREE.CapsuleGeometry(.235, .49, 8, 16), shirt, [0,1.05,0]);
+  mesh(group, new THREE.CylinderGeometry(.075,.085,.16,16), skin, [0,1.43,0]);
+  mesh(group, new THREE.SphereGeometry(.205,32,24), skin, [0,1.68,0], [1,.99,.9]);
+  // Ears, nose, eyes and brows make the face read as human rather than a blank mannequin.
+  for (const side of [-1,1]) {
+    mesh(group, new THREE.SphereGeometry(.052,16,12), skin, [side*.205,1.68,0], [.7,1, .7]);
+    mesh(group, new THREE.SphereGeometry(.038,16,12), eyeWhite, [side*.078,1.705,.174], [1,.82,.55]);
+    mesh(group, new THREE.SphereGeometry(.019,12,10), iris, [side*.078,1.704,.196]);
+    mesh(group, new THREE.SphereGeometry(.009,10,8), pupil, [side*.078,1.704,.211]);
+    const brow = mesh(group, new THREE.CapsuleGeometry(.012,.065,3,8), hair, [side*.078,1.77,.177]);
+    brow.rotation.z = side*.12;
   }
-
-  if (isPip) {
-    const orbMaterial = new THREE.MeshStandardMaterial({
-      color: 0xd9c2ff,
-      emissive: 0xa85cff,
-      emissiveIntensity: 2.5,
-      roughness: .2
-    });
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(.105, 16, 12), orbMaterial);
-    orb.position.set(.48, 1.05, .05);
-    group.add(orb);
-    const aura = new THREE.PointLight(0xa96cff, 2.5, 2.5);
-    aura.position.copy(orb.position);
-    group.add(aura);
+  mesh(group, new THREE.SphereGeometry(.035,12,10), skin, [0,1.65,.195], [.75,.8,.8]);
+  mesh(group, new THREE.CapsuleGeometry(.009,.052,3,8), feature, [0,1.57,.184], [1,.6,1]);
+  // Hair cap and distinct silhouette per person.
+  mesh(group, new THREE.SphereGeometry(.214,24,16,0,Math.PI*2,0,Math.PI*.56), hair, [0,1.77,-.005], [1.03,1,.98]);
+  if (character.style === 'long') {
+    mesh(group, new THREE.CapsuleGeometry(.075,.38,5,12), hair, [-.18,1.48,-.035], [1,1,.8]);
+    mesh(group, new THREE.CapsuleGeometry(.075,.38,5,12), hair, [.18,1.48,-.035], [1,1,.8]);
+    mesh(group, new THREE.SphereGeometry(.12,16,12), hair, [0,1.78,.11], [1.5,.5,.8]);
+  } else if (character.style === 'swept') {
+    const sweep = mesh(group, new THREE.SphereGeometry(.15,18,12), hair, [.08,1.81,.025], [1.3,.55,1]);
+    sweep.rotation.z = -.22;
+  } else {
+    mesh(group, new THREE.SphereGeometry(.13,18,12), hair, [0,1.79,.1], [1.2,.55,.8]);
   }
-
-  group.traverse((object) => {
-    if (object.isMesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
-    }
-  });
+  // Arms with elbows and hands.
+  for (const side of [-1,1]) {
+    limb(group,[side*.22,1.25,0],[side*.34,.91,.015],.075,.06,shirt);
+    limb(group,[side*.34,.91,.015],[side*.39,.62,.07],.06,.045,skin);
+    mesh(group,new THREE.SphereGeometry(.055,14,12),skin,[side*.39,.59,.075]);
+    // Legs, knees and shoes.
+    limb(group,[side*.115,.78,0],[side*.13,.42,.015],.105,.085,trousers);
+    limb(group,[side*.13,.42,.015],[side*.14,.12,.035],.08,.065,trousers);
+    mesh(group,new THREE.SphereGeometry(.09,16,12),shoes,[side*.14,.085,.11],[1,.55,1.55]);
+  }
+  // Subtle collar and clothing seams add definition to the outfit.
+  mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
   return group;
+}
+function makePip() {
+  const group = new THREE.Group();
+  const fur = mat(0xf1d3ad,.9), cream = mat(0xffe7c9,.92), chocolate = mat(0x87533e), robe = mat(0x75469d,.72), robeTrim = mat(0xe5b6fa,.5,.15), hat = mat(0x553078,.65), pink = mat(0xd889a5);
+  const eye = mat(0x25182e,.2), glowMat = mat(0xffd98a,.2,.1,0xffa83d,2.2);
+  // Cat body, paws, tail and large expressive feline head.
+  mesh(group,new THREE.SphereGeometry(.28,24,18),fur,[0,.68,0],[1,.92,.85]);
+  mesh(group,new THREE.SphereGeometry(.31,28,22),fur,[0,1.18,.02],[1.08,.94,.86]);
+  for (const side of [-1,1]) {
+    const ear=mesh(group,new THREE.ConeGeometry(.115,.32,20),fur,[side*.205,1.48,-.005]);
+    ear.rotation.z=side*-.2;
+    mesh(group,new THREE.ConeGeometry(.061,.22,16),pink,[side*.205,1.49,.045]);
+    mesh(group,new THREE.SphereGeometry(.035,12,10),eye,[side*.12,1.22,.275],[1,.8,.5]);
+    mesh(group,new THREE.SphereGeometry(.023,12,10),mat(0xfff4dc,.3),[side*.12,1.22,.294]);
+    limb(group,[side*.17,.83,0],[side*.22,.4,.06],.09,.075,fur);
+    mesh(group,new THREE.SphereGeometry(.09,16,12),cream,[side*.22,.37,.08],[1,.65,1.1]);
+    // Whiskers.
+    for(let i=0;i<2;i++){
+      const whisker=limb(group,[side*.12,1.1,.25],[side*.34,1.12-i*.055,.26],.006,.003,cream);
+    }
+  }
+  mesh(group,new THREE.SphereGeometry(.075,16,12),cream,[0,1.1,.245],[1.3,.7,.6]);
+  mesh(group,new THREE.SphereGeometry(.027,12,10),pink,[0,1.15,.293]);
+  const tail=mesh(group,new THREE.TorusGeometry(.22,.055,10,24,Math.PI*1.35),fur,[.22,.55,-.08]);
+  tail.rotation.set(Math.PI/2,.2,-.7);
+  // Little wizard robe and collar.
+  mesh(group,new THREE.ConeGeometry(.39,.72,32),robe,[0,.72,0],[1,1,.88]);
+  mesh(group,new THREE.TorusGeometry(.29,.035,10,32),robeTrim,[0,1.04,.01],[1,1,.9]);
+  for(const side of [-1,1]) limb(group,[side*.2,.93,.03],[side*.38,.7,.1],.075,.06,fur);
+  // Tall, floppy wizard hat with a dessert-like swirl and star accents.
+  const brim=mesh(group,new THREE.CylinderGeometry(.34,.34,.055,32),hat,[0,1.55,0]);
+  mesh(group,new THREE.ConeGeometry(.22,.62,32),hat,[0,1.87,0]);
+  mesh(group,new THREE.TorusGeometry(.12,.055,12,24),mat(0xf5b5d1,.4),[0,2.2,0],[1,1,.8]);
+  mesh(group,new THREE.SphereGeometry(.07,16,12),mat(0xffe7a6,.25,0,0xffc65c,1.2),[0,2.29,0]);
+  // Healing wand/orb: Pip's guardian-healer signature.
+  limb(group,[.37,.72,.08],[.54,1.14,.08],.025,.018,chocolate);
+  mesh(group,new THREE.SphereGeometry(.105,20,16),glowMat,[.55,1.2,.08]);
+  const aura=new THREE.PointLight(0xffb95f,2.4,3);aura.position.set(.55,1.2,.08);group.add(aura);
+  // A few candy-like buttons on the robe.
+  for(let i=0;i<3;i++)mesh(group,new THREE.SphereGeometry(.035,12,10),i%2?pink:glowMat,[0,.82-i*.15,.32]);
+  return group;
+}
+export function createCharacterFigure(character) {
+  const figure = character.id === 'pip' ? makePip() : makeHuman(character);
+  figure.traverse(object => {
+    if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
+  });
+  return figure;
 }
