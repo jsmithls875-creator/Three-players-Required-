@@ -26,7 +26,25 @@
       <p class="tagline">Three enter. Who will return?</p>
       <p class="intro">A strange invitation appears on a computer screen. Something on the other side is waiting.</p>
       <button id="startButton" class="ui-button primary">ENTER THE ROOM</button>
+        <button id="meetCastButton" class="ui-button secondary-button">MEET THE CHARACTERS</button>
       <small>Prototype chapter: The Invitation</small>
+    </div>
+    <div id="castPanel" class="panel cast-panel hidden">
+      <div class="eyebrow">THE PEOPLE BEHIND THE INVITATION</div>
+      <h2>MEET THE CAST</h2>
+      <div id="characterStageLabel" class="character-stage-label">CLETUS</div>
+      <p id="characterRole" class="character-role">Player character</p>
+      <p id="characterNote" class="character-note"></p>
+      <div id="characterChoices" class="character-choices">
+        <button class="character-choice selected" data-character="cletus">CLETUS</button>
+        <button class="character-choice" data-character="maddie">MADDIE</button>
+        <button class="character-choice" data-character="scott">SCOTT</button>
+        <button class="character-choice" data-character="pip">PIP</button>
+      </div>
+      <div class="cast-actions">
+        <button id="backToTitle" class="ui-button">BACK</button>
+        <button id="enterStoryFromCast" class="ui-button primary">ENTER STORY</button>
+      </div>
     </div>
     <div id="mobileControls">
       <div class="pad">
