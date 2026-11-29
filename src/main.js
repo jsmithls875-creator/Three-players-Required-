@@ -527,6 +527,16 @@ const inviteInstruction=gameInvite.querySelector('#inviteInstruction');
 function showGameInvite(status,instruction){gameInvite.style.display='block';inviteStatus.textContent=status;inviteInstruction.textContent=instruction;}
 function hideGameInvite(){gameInvite.style.display='none';}
 
+const storyPopup=document.createElement('div');
+storyPopup.id='storyWelcomePopup';
+storyPopup.style.cssText='display:none;position:fixed;z-index:75;left:50%;top:18%;transform:translateX(-50%);width:min(520px,calc(100% - 36px));padding:22px 26px;background:linear-gradient(135deg,rgba(12,10,28,.97),rgba(35,18,62,.97));border:1px solid #b58aff;border-radius:12px;box-shadow:0 0 35px #9b55ff88;color:#fff;text-align:center;font:800 clamp(22px,4vw,34px)/1.2 Inter,system-ui,sans-serif;letter-spacing:.12em;text-shadow:0 0 16px #b58aff';
+storyPopup.innerHTML='<div id="storyPopupTitle"></div><div id="storyPopupSubtitle" style="margin-top:10px;font:500 12px/1.5 Inter,system-ui,sans-serif;letter-spacing:.16em;color:#c9b9e8"></div>';
+document.body.appendChild(storyPopup);
+const storyPopupTitle=storyPopup.querySelector('#storyPopupTitle');
+const storyPopupSubtitle=storyPopup.querySelector('#storyPopupSubtitle');
+function showStoryPopup(title,subtitle=''){storyPopupTitle.textContent=title;storyPopupSubtitle.textContent=subtitle;storyPopup.style.display='block';}
+function hideStoryPopup(){storyPopup.style.display='none';}
+
 const discordScript=[
   {name:'Cletus',color:'#d6a879',time:'8:41 PM',text:'Anybody else getting this weird invitation on their screen?'},
   {name:'Maddie',color:'#c49aff',time:'8:42 PM',text:'I just joined. And yes — mine says “Three Players Required.”'},
@@ -609,7 +619,7 @@ function caption(text){cinematicCaption.textContent=text;cinematicCaption.classL
 function startCinematic(){
   start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.add('hidden');
   document.body.classList.add('playing');
-  cinematic=true; cinematicTime=0; cinematicPhase='discord'; hideDiscordChat(); hideGameInvite();
+  cinematic=true; cinematicTime=0; cinematicPhase='discord'; hideDiscordChat(); hideGameInvite(); hideStoryPopup();
   started=false; inForest=false; room.visible=false; homeWorld.visible=true; forestWorld.visible=false;
   introGroup.visible=true; castStage.visible=false; portal.visible=false; particles.visible=false;
   for(const id of homeIds){
@@ -648,32 +658,48 @@ function updateCinematic(dt){
   const t=cinematicTime;
 
   if(cinematicPhase==='discord'){
-    // Stay with Cletus first; Maddie and Scott appear in the voice channel one at a time.
-    camera.position.lerp(new THREE.Vector3(-8.2,1.9,4.65),Math.min(1,dt*2.8));
-    camera.lookAt(-8.2,1.18,-1.45);
+    // The strange welcome messages arrive separately, then address all three together.
     const cletus=introActors.get('cletus');
+    const maddie=introActors.get('maddie');
+    const scott=introActors.get('scott');
     cletus.rotation.y=Math.PI+Math.sin(t*1.15)*.025;
-    if(t<1.25){
+    maddie.rotation.y=Math.PI+Math.sin(t*.9)*.02;
+    scott.rotation.y=Math.PI+Math.sin(t*1.05)*.02;
+    if(t<2.8){
+      camera.position.lerp(new THREE.Vector3(-8.2,1.9,4.65),Math.min(1,dt*2.8));
+      camera.lookAt(-8.2,1.18,-1.45);
       showDiscordChat(1,[discordScript[0]]);
-    }else if(t<2.55){
-      showDiscordChat(2,discordScript.slice(0,2));
-      if(t<1.32) caption('A new voice joins the channel.');
-    }else if(t<4.15){
-      showDiscordChat(2,discordScript.slice(0,3));
-    }else if(t<5.35){
+      showStoryPopup('WELCOME CLETUS','NEW PLAYER DETECTED');
+      caption('Cletus joins the channel. A message appears on his monitor.');
+    }else if(t<5.5){
+      camera.position.lerp(new THREE.Vector3(-8.2,1.9,4.65),Math.min(1,dt*2.2));
+      camera.lookAt(-8.2,1.18,-1.45);
+      hideStoryPopup();
+      showDiscordChat(1,discordScript.slice(0,1));
+      caption('A few minutes pass. The welcome message disappears, but the screen keeps watching.');
+    }else if(t<8.2){
       camera.position.lerp(new THREE.Vector3(0,1.9,4.65),Math.min(1,dt*2.5));
       camera.lookAt(0,1.18,-1.45);
-      showDiscordChat(3,discordScript.slice(0,4));
-    }else if(t<7.1){
+      showDiscordChat(2,discordScript.slice(0,2));
+      showStoryPopup('WELCOME MADDIE','NEW PLAYER DETECTED');
+      caption('Maddie joins. Her computer lights up with the same strange welcome.');
+    }else if(t<11.5){
       camera.position.lerp(new THREE.Vector3(0,2.8,7.4),Math.min(1,dt*1.8));
       camera.lookAt(0,1.15,-1.2);
+      hideStoryPopup();
       showDiscordChat(3,discordScript.slice(0,5));
-    }else if(t<8.8){
+      caption('Some time later, Scott joins them. All three are finally connected.');
+    }else if(t<14.8){
+      camera.position.lerp(new THREE.Vector3(0,2.8,7.4),Math.min(1,dt*1.8));
+      camera.lookAt(0,1.15,-1.2);
       showDiscordChat(3,discordScript);
+      showStoryPopup('WE HAVE BEEN WAITING','CLETUS  ·  MADDIE  ·  SCOTT');
+      caption('The same message appears on all three screens at exactly the same moment.');
     }else{
+      hideStoryPopup();
       cinematicPhase='invite'; cinematicTime=0;
       camera.position.set(8.2,1.85,4.55); camera.lookAt(8.2,1.58,-1.95);
-      caption('Scott’s screen suddenly changes. The invitation will not let him leave.');
+      caption('Then Scott’s screen changes again. This time, the invitation will not let him leave.');
     }
   }else if(cinematicPhase==='invite'){
     camera.position.lerp(new THREE.Vector3(8.2,1.85,4.55),Math.min(1,dt*2.4));
