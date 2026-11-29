@@ -100,84 +100,121 @@ const glow=new THREE.PointLight(0x9b38ff,0,3);glow.position.set(0,1.8,-3.2);scen
 const particles=new THREE.Group();scene.add(particles);
 for(let i=0;i<30;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.012+Math.random()*.018,6,6),new THREE.MeshBasicMaterial({color:i%2?0xc68aff:0x7d32c7}));p.position.set((Math.random()-.5)*1.8,1.3+Math.random()*1.5,-3.4-Math.random()*.5);p.userData.phase=Math.random()*6.28;particles.add(p);}
 
-// First world beyond the computer: a quiet, unsettling forest clearing.
+// Enchanted forest: blue-violet moonlight, bioluminescent flora and ancient twisted trees.
 const forestWorld = new THREE.Group();
 scene.add(forestWorld);
 forestWorld.visible = false;
-const forestGroundMat=material(0x101a19,1);
-forestGroundMat.map=grainTexture(0x17231e,28); forestGroundMat.map.repeat.set(14,14);
+const forestGroundMat=material(0x10123d,1);
+forestGroundMat.map=grainTexture(0x171b58,34); forestGroundMat.map.repeat.set(16,16);
 const forestGround = new THREE.Mesh(new THREE.PlaneGeometry(90,90), forestGroundMat);
-forestGround.rotation.x = -Math.PI/2;
-forestGround.position.y = -.13;
-forestGround.receiveShadow = true;
-forestWorld.add(forestGround);
-const forestPath = new THREE.Mesh(new THREE.PlaneGeometry(3.2,34), material(0x29232a,1));
-forestPath.rotation.x = -Math.PI/2;
-forestPath.position.set(0,-.115,-7);
-forestWorld.add(forestPath);
-const forestMoon = new THREE.HemisphereLight(0x8ba6c0,0x10100f,.72);
-forestWorld.add(forestMoon);
-const forestKey = new THREE.DirectionalLight(0x9bb5d0,.85);
-forestKey.position.set(-5,9,3);
-forestKey.castShadow = true;
-forestWorld.add(forestKey);
-const forestMist = new THREE.PointLight(0x536d83,18,24,2);
-forestMist.position.set(0,3,-7);
-forestWorld.add(forestMist);
-const trunkMat = material(0x302a2b), leafMats = [material(0x182b2a),material(0x203331),material(0x26372f)];
-// Fern-like ground cover and scattered leaf clusters break up the flat forest floor.
-const fernMat=material(0x263d32,.98), leafLitter=material(0x554638,.98);
-for(let i=0;i<95;i++){
-  const x=(Math.random()-.5)*20, z=-1-Math.random()*24;
-  if(Math.abs(x)<2.1)continue;
-  const tuft=new THREE.Group(); tuft.position.set(x,.02,z); forestWorld.add(tuft);
-  for(let j=0;j<5;j++){
-    const blade=new THREE.Mesh(new THREE.ConeGeometry(.045,.45+Math.random()*.35,5),fernMat);
-    blade.position.set((Math.random()-.5)*.22,.2,(Math.random()-.5)*.22);
-    blade.rotation.z=(Math.random()-.5)*.9; blade.rotation.x=(Math.random()-.5)*.5;
-    tuft.add(blade);
+forestGround.rotation.x=-Math.PI/2; forestGround.position.y=-.13; forestGround.receiveShadow=true; forestWorld.add(forestGround);
+const forestPath = new THREE.Mesh(new THREE.PlaneGeometry(3.5,38),material(0x171641,.98));
+forestPath.rotation.x=-Math.PI/2; forestPath.position.set(0,-.112,-8); forestWorld.add(forestPath);
+const moonLight=new THREE.HemisphereLight(0x536bff,0x080522,1.0); forestWorld.add(moonLight);
+const moonKey=new THREE.DirectionalLight(0x879cff,1.65);
+moonKey.position.set(-4,10,-12); moonKey.castShadow=true;
+moonKey.shadow.mapSize.set(2048,2048); forestWorld.add(moonKey);
+const moonDisc=new THREE.Mesh(new THREE.CircleGeometry(1.05,48),new THREE.MeshBasicMaterial({color:0xc8dcff}));
+moonDisc.position.set(0,7,-25); forestWorld.add(moonDisc);
+const moonHalo=new THREE.PointLight(0x6f8cff,38,32,2); moonHalo.position.set(0,6,-23); forestWorld.add(moonHalo);
+const blueMist=new THREE.PointLight(0x3b42ff,34,30,2); blueMist.position.set(0,2.8,-8); forestWorld.add(blueMist);
+const cyanGlow=new THREE.PointLight(0x00d9ff,16,13,2); cyanGlow.position.set(-3,.7,-4); forestWorld.add(cyanGlow);
+const magentaGlow=new THREE.PointLight(0xe22bff,13,11,2); magentaGlow.position.set(4,1,-8); forestWorld.add(magentaGlow);
+const barkMat=material(0x17132f,.98), barkLight=material(0x34265c,.92);
+const canopyMats=[material(0x10134b,.98),material(0x17185e,.98),material(0x20185e,.98)];
+const vineMat=material(0x00dfff,.35,.1,0x00cfff,2.8);
+const plantMats=[material(0x00b9e9,.42,.05,0x007bff,1.8),material(0xe52bff,.4,0,0x9c00ff,2.1)];
+const glowDots=material(0xb5faff,.3,0,0x67eaff,2.6);
+// Silhouette trees: thick trunks, crooked limbs and layered dark canopies.
+function addBranch(points,radius,mat){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+  const branch=new THREE.Mesh(new THREE.TubeGeometry(curve,28,radius,8,false),mat);
+  branch.castShadow=true; forestWorld.add(branch); return branch;
+}
+for(let i=0;i<34;i++){
+  const side=i%2===0?-1:1;
+  const z=-2-Math.floor(i/2)*1.65+(Math.random()-.5)*1.4;
+  const x=side*(4.1+Math.random()*5.7), h=5.5+Math.random()*4.2, lean=(Math.random()-.5)*1.1;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.48,h,9),barkMat);
+  trunk.position.set(x+lean*.4,h/2-.1,z); trunk.rotation.z=lean*.11; trunk.castShadow=true; forestWorld.add(trunk);
+  for(let k=0;k<3;k++){
+    const dir=k%2===0?1:-1, y=h*(.48+k*.13);
+    addBranch([[x,y,z],[x+dir*.8,y+.5,z],[x+dir*1.4,y+1.2,z-.15],[x+dir*2.1,y+1.4,z-.4]],.11,barkMat);
+  }
+  for(let k=0;k<3;k++){
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(1.7+Math.random()*.9,3.8,7),canopyMats[i%3]);
+    crown.position.set(x+(Math.random()-.5),h*.65+k*.65,z); crown.rotation.z=(Math.random()-.5)*.2; crown.castShadow=true; forestWorld.add(crown);
+  }
+  // Cyan magical growth winds around selected trunks.
+  if(i%2===0){
+    const pts=[]; for(let k=0;k<9;k++){const ang=k*1.45;pts.push([x+Math.cos(ang)*(.27+k*.012),.35+k*.48,z+Math.sin(ang)*(.27+k*.012)]);}
+    addBranch(pts,.025,vineMat);
   }
 }
-for(let i=0;i<75;i++){
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.07+Math.random()*.08,6,5),leafLitter);
-  leaf.position.set((Math.random()-.5)*15,.015,-Math.random()*24); leaf.scale.set(1,.12,.55); forestWorld.add(leaf);
+// A huge fallen hollow tree anchors the clearing, with exposed roots curling into the soil.
+const fallenLog=new THREE.Group(); fallenLog.position.set(-1.15,.62,-6.25); fallenLog.rotation.x=Math.PI/2; forestWorld.add(fallenLog);
+const logBody=new THREE.Mesh(new THREE.CylinderGeometry(.72,.88,5.8,16),barkLight);
+logBody.castShadow=true; logBody.receiveShadow=true; fallenLog.add(logBody);
+const hollowRim=new THREE.Mesh(new THREE.TorusGeometry(.59,.16,14,48),material(0x69528e,.82,0,0x342b86,.5));
+hollowRim.position.set(0,2.91,0); hollowRim.rotation.x=Math.PI/2; fallenLog.add(hollowRim);
+const hollowDark=new THREE.Mesh(new THREE.CircleGeometry(.54,40),new THREE.MeshBasicMaterial({color:0x03051d}));
+hollowDark.position.set(0,2.88,0); hollowDark.rotation.x=Math.PI/2; fallenLog.add(hollowDark);
+for(let i=0;i<7;i++){
+  const side=i%2?1:-1, y=.12+(i%3)*.13;
+  addBranch([[-1.2,y,-5.1],[-2.1*side,y-.1,-5.3],[-2.8*side,y+.15,-6.1],[-3.2*side,y+.3,-6.7]],.07,barkMat);
 }
-for (let i=0;i<26;i++) {
-  const side = i%2===0 ? -1 : 1;
-  const z = -15 + Math.floor(i/2)*2.35 + (Math.random()-.5)*1.2;
-  const x = side*(4.2+Math.random()*5.5);
-  const height = 3.2+Math.random()*2.8;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,height,8),trunkMat);
-  trunk.position.set(x,height/2-.12,z); trunk.castShadow=true; forestWorld.add(trunk);
-  for(let crown=0;crown<3;crown++){
-    const foliage = new THREE.Mesh(new THREE.ConeGeometry(1.05+Math.random()*.45,2.2,8),leafMats[i%leafMats.length]);
-    foliage.position.set(x,height*.58+crown*.72,z);
-    foliage.castShadow=true; forestWorld.add(foliage);
+// Twisted dead tree rising from the fallen trunk.
+addBranch([[-1.5,1,-5.2],[-2.6,2.1,-5.1],[-3.0,3.3,-5.4],[-3.8,4.3,-5.1],[-4.4,5.2,-5.5]],.13,barkLight);
+addBranch([[-2.9,3.1,-5.35],[-3.8,3.4,-5.0],[-4.5,4.2,-4.8],[-5.1,4.7,-4.7]],.075,barkMat);
+addBranch([[-3.5,3.9,-5.2],[-3.2,4.8,-5.1],[-3.5,5.5,-5.3]],.065,barkMat);
+addBranch([[-2.4,2.5,-5.1],[-1.7,3.2,-5.0],[-1.3,4.2,-4.8],[-.8,4.8,-4.7]],.08,barkLight);
+addBranch([[-1.7,3.2,-5.0],[-.8,3.5,-4.9],[-.2,4.2,-4.8],[.3,4.5,-4.7]],.06,barkMat);
+addBranch([[-3.3,3.8,-5.1],[-4.0,4.1,-5.0],[-4.5,4.8,-4.9]],.025,vineMat);
+addBranch([[-1.8,3.0,-4.95],[-1.3,3.7,-4.9],[-.5,4.0,-4.8],[.2,4.7,-4.8]],.022,vineMat);
+// Glowing mushrooms in clusters, with luminous caps and delicate stems.
+function mushroom(x,z,scale,colorMat){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(scale); forestWorld.add(g);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.34,10),material(0x6871bd,.85,0,0x263a9b,.4)); stem.position.y=.17; g.add(stem);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.19,16,10,0,Math.PI*2,0,Math.PI*.62),colorMat);
+  cap.position.y=.35; cap.scale.y=.55; g.add(cap);
+  const light=new THREE.PointLight(colorMat.color,1.2,2.4,2); light.position.y=.32; g.add(light);
+}
+for(let i=0;i<42;i++){
+  const x=(Math.random()-.5)*15,z=-1-Math.random()*22;
+  mushroom(x,z,.55+Math.random()*.9,plantMats[i%2]);
+}
+// Bioluminescent flowers and broad fantasy leaves.
+for(let i=0;i<100;i++){
+  const x=(Math.random()-.5)*17,z=-Math.random()*24;
+  const g=new THREE.Group(); g.position.set(x,.02,z); forestWorld.add(g);
+  const count=3+Math.floor(Math.random()*4);
+  for(let j=0;j<count;j++){
+    const leaf=new THREE.Mesh(new THREE.ConeGeometry(.075,.55+Math.random()*.45,6),plantMats[(i+j)%2]);
+    leaf.position.set((Math.random()-.5)*.25,.22,(Math.random()-.5)*.25);
+    leaf.rotation.z=(Math.random()-.5)*.85; g.add(leaf);
+  }
+  if(i%4===0){
+    const bloom=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),glowDots); bloom.position.y=.58; g.add(bloom);
   }
 }
-const stoneMat = material(0x34323c,.9);
-for(let i=0;i<13;i++){
-  const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(.25+Math.random()*.35,0),stoneMat);
-  stone.position.set((Math.random()-.5)*9,.08,-2-Math.random()*17);
-  stone.scale.y=.55; stone.castShadow=true; forestWorld.add(stone);
+// Stones catch the moonlight along the winding trail.
+const stoneMat=material(0x28265d,.8,.08,0x151c70,.3);
+for(let i=0;i<24;i++){
+  const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.42,0),stoneMat);
+  stone.position.set((Math.random()-.5)*10,.08,-2-Math.random()*20); stone.scale.y=.5; stone.castShadow=true; forestWorld.add(stone);
 }
-// A distant, softly glowing landmark gives the player a point to explore toward.
-const distantMarker = new THREE.Group();
-distantMarker.position.set(0,1.7,-20);
-forestWorld.add(distantMarker);
-const markerRing = new THREE.Mesh(new THREE.TorusGeometry(.8,.045,12,48),material(0x8c64c8,.3,.1,0x7d45c8,2));
+// Distant glowing arch marks the direction of travel beyond the clearing.
+const distantMarker=new THREE.Group(); distantMarker.position.set(0,2.1,-22); forestWorld.add(distantMarker);
+const markerRing=new THREE.Mesh(new THREE.TorusGeometry(1.05,.06,12,56),material(0x5b9fff,.25,.1,0x3e7dff,3));
 distantMarker.add(markerRing);
-const markerCore = new THREE.Mesh(new THREE.CircleGeometry(.74,40),new THREE.MeshBasicMaterial({color:0x171021,transparent:true,opacity:.82}));
+const markerCore=new THREE.Mesh(new THREE.CircleGeometry(.96,48),new THREE.MeshBasicMaterial({color:0x101039,transparent:true,opacity:.78}));
 distantMarker.add(markerCore);
-const markerLight = new THREE.PointLight(0x8d6bc9,9,8,2);
-distantMarker.add(markerLight);
-const forestFireflies = new THREE.Group();
-forestWorld.add(forestFireflies);
-for(let i=0;i<36;i++){
-  const fly = new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),new THREE.MeshBasicMaterial({color:i%2?0x9ed7c3:0xbca2ed}));
-  fly.position.set((Math.random()-.5)*14,.4+Math.random()*3,-Math.random()*22);
-  fly.userData.phase=Math.random()*Math.PI*2;
-  forestFireflies.add(fly);
+const markerLight=new THREE.PointLight(0x5b76ff,20,11,2); distantMarker.add(markerLight);
+const forestFireflies=new THREE.Group(); forestWorld.add(forestFireflies);
+for(let i=0;i<65;i++){
+  const fly=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.025,8,8),new THREE.MeshBasicMaterial({color:i%3===0?0xf04bff:0x00eaff}));
+  fly.position.set((Math.random()-.5)*17,.25+Math.random()*4,-Math.random()*25);
+  fly.userData.phase=Math.random()*Math.PI*2; fly.userData.baseY=fly.position.y; forestFireflies.add(fly);
 }
 let inForest=false, portalReady=false;
 
@@ -274,11 +311,11 @@ mobileLook.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPoi
 mobileLook.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.add(key);});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>touchMove.delete(key)));});
 interactButton.addEventListener('click',interact);
-function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x10191d);scene.fog=new THREE.Fog(0x10191d,7,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore the world beyond the screen';dialogue.classList.add('hidden');}
+function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x080a48);scene.fog=new THREE.Fog(0x080a48,9,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore the world beyond the screen';dialogue.classList.add('hidden');}
 function interact(){if(!started)return;if(inForest){say('The trees shift in the mist. The distant light is the only landmark you can make out.');return;}if(portalReady){enterForest();return;}if(activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('Move toward the computer and try again.');}
 let walkPhase=0;
 function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,2.65*dt);walkPhase+=dt*10;camera.position.x=THREE.MathUtils.clamp(camera.position.x,inForest?-18:-5.35,inForest?18:5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,inForest?-24:-5.35,inForest?5.5:5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-camera.position.y=1.65+(move.lengthSq()?Math.sin(walkPhase)*.018:0);const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08;forestFireflies.children.forEach(p=>p.position.y+=Math.sin(t*1.8+p.userData.phase)*.0015);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
+camera.position.y=1.65+(move.lengthSq()?Math.sin(walkPhase)*.018:0);const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08; markerRing.scale.setScalar(1+Math.sin(t*1.2)*.035);forestFireflies.children.forEach(p=>p.position.y=p.userData.baseY+Math.sin(t*1.4+p.userData.phase)*.16);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
