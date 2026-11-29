@@ -341,46 +341,60 @@ const characterMotion = new Map();
 const characterLoader = new GLTFLoader();
 const characterInstances = new Map();
 const characterMixers = [];
-const loadedCharacterAssets = new Set();
+const characterAssets = new Map();
+
+function installCharacterModel(character, fallback, gltf) {
+  const parent = fallback.parent;
+  if (!parent) return;
+  const model = cloneSkeleton(gltf.scene);
+  model.position.copy(fallback.position);
+  model.quaternion.copy(fallback.quaternion);
+  model.scale.copy(fallback.scale);
+  model.visible = fallback.visible;
+  model.name = `glb-${character.id}`;
+  model.traverse(node => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+  parent.add(model);
+  parent.remove(fallback);
+
+  const mixer = new THREE.AnimationMixer(model);
+  characterMixers.push(mixer);
+  const clips = gltf.animations || [];
+  const idle = clips.find(clip => /idle|stand|breath/i.test(clip.name)) || clips[0];
+  if (idle) mixer.clipAction(idle).play();
+
+  const instances = characterInstances.get(character.id) || [];
+  const index = instances.indexOf(fallback);
+  if (index >= 0) instances[index] = model;
+  if (characterFigures.get(character.id) === fallback) characterFigures.set(character.id, model);
+  if (introActors.get(character.id) === fallback) introActors.set(character.id, model);
+  if (forestArrivalActors.get(character.id) === fallback) forestArrivalActors.set(character.id, model);
+}
+
 function createCharacterInstance(character) {
   const figure = createCharacterFigure(character);
   if (!characterInstances.has(character.id)) characterInstances.set(character.id, []);
   characterInstances.get(character.id).push(figure);
+  const asset = characterAssets.get(character.id);
+  if (asset?.gltf) installCharacterModel(character, figure, asset.gltf);
   return figure;
 }
+
 function loadCharacterAsset(character) {
-  if (loadedCharacterAssets.has(character.id)) return;
-  loadedCharacterAssets.add(character.id);
+  if (characterAssets.has(character.id)) return;
+  characterAssets.set(character.id, { loading: true, gltf: null });
   characterLoader.load(`./models/${character.id}.glb`, gltf => {
-    const source = gltf.scene;
-    source.traverse(node => {
-      if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
-    });
-    for (const fallback of characterInstances.get(character.id) || []) {
-      const parent = fallback.parent;
-      if (!parent) continue;
-      const model = cloneSkeleton(source);
-      model.position.copy(fallback.position);
-      model.quaternion.copy(fallback.quaternion);
-      model.scale.copy(fallback.scale);
-      model.visible = fallback.visible;
-      model.name = `glb-${character.id}`;
-      parent.add(model);
-      parent.remove(fallback);
-      const mixer = new THREE.AnimationMixer(model);
-      characterMixers.push(mixer);
-      const clips = gltf.animations || [];
-      const idle = clips.find(clip => /idle|stand|breath/i.test(clip.name)) || clips[0];
-      if (idle) mixer.clipAction(idle).play();
-      const instances = characterInstances.get(character.id);
-      const index = instances.indexOf(fallback);
-      if (index >= 0) instances[index] = model;
-      if (characterFigures.get(character.id) === fallback) characterFigures.set(character.id, model);
-      if (introActors.get(character.id) === fallback) introActors.set(character.id, model);
-      if (forestArrivalActors.get(character.id) === fallback) forestArrivalActors.set(character.id, model);
+    characterAssets.set(character.id, { loading: false, gltf });
+    for (const fallback of [...(characterInstances.get(character.id) || [])]) {
+      if (fallback.parent) installCharacterModel(character, fallback, gltf);
     }
   }, undefined, error => {
-    console.info(`Using procedural ${character.name}; add public/models/${character.id}.glb to enable the authored model.`, error?.message || '');
+    characterAssets.set(character.id, { loading: false, gltf: null, failed: true });
+    console.info(`Using the built-in ${character.name} model until public/models/${character.id}.glb is added.`, error?.message || '');
   });
 }
 for (const character of CHARACTERS) {
