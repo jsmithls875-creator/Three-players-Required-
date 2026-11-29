@@ -99,18 +99,21 @@ function chooseCharacter(id){
   document.querySelectorAll('.character-choice').forEach(button=>button.classList.toggle('selected',button.dataset.character===id));
 }
 function openCharacterGallery(){
+  document.body.classList.remove('playing');
   start.classList.add('hidden'); castPanel.classList.remove('hidden');
   room.visible=false; portal.visible=false; particles.visible=false; castStage.visible=true;
   camera.position.set(0,1.7,5.2); yaw=0; pitch=0; camera.rotation.set(0,0,0);
   chooseCharacter(selectedCharacter.id);
 }
 function returnToTitle(){
+  document.body.classList.remove('playing');
   castPanel.classList.add('hidden'); start.classList.remove('hidden');
   castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
   camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
 }
 function enterStory(){
-  started=true; start.classList.add('hidden'); castPanel.classList.add('hidden');
+  started=true; document.body.classList.add('playing');
+  start.classList.add('hidden'); castPanel.classList.add('hidden');
   castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
   camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
   objective.textContent='OBJECTIVE: Find the computer · '+selectedCharacter.name.toUpperCase();
