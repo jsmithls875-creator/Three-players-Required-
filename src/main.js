@@ -50,6 +50,68 @@ const glow=new THREE.PointLight(0x9b38ff,0,3);glow.position.set(0,1.8,-3.2);scen
 const particles=new THREE.Group();scene.add(particles);
 for(let i=0;i<30;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.012+Math.random()*.018,6,6),new THREE.MeshBasicMaterial({color:i%2?0xc68aff:0x7d32c7}));p.position.set((Math.random()-.5)*1.8,1.3+Math.random()*1.5,-3.4-Math.random()*.5);p.userData.phase=Math.random()*6.28;particles.add(p);}
 
+// First world beyond the computer: a quiet, unsettling forest clearing.
+const forestWorld = new THREE.Group();
+scene.add(forestWorld);
+forestWorld.visible = false;
+const forestGround = new THREE.Mesh(new THREE.PlaneGeometry(90,90), material(0x101a19,1));
+forestGround.rotation.x = -Math.PI/2;
+forestGround.position.y = -.13;
+forestGround.receiveShadow = true;
+forestWorld.add(forestGround);
+const forestPath = new THREE.Mesh(new THREE.PlaneGeometry(3.2,34), material(0x29232a,1));
+forestPath.rotation.x = -Math.PI/2;
+forestPath.position.set(0,-.115,-7);
+forestWorld.add(forestPath);
+const forestMoon = new THREE.HemisphereLight(0x8ba6c0,0x10100f,.72);
+forestWorld.add(forestMoon);
+const forestKey = new THREE.DirectionalLight(0x9bb5d0,.85);
+forestKey.position.set(-5,9,3);
+forestKey.castShadow = true;
+forestWorld.add(forestKey);
+const forestMist = new THREE.PointLight(0x536d83,18,24,2);
+forestMist.position.set(0,3,-7);
+forestWorld.add(forestMist);
+const trunkMat = material(0x302a2b), leafMats = [material(0x182b2a),material(0x203331),material(0x26372f)];
+for (let i=0;i<26;i++) {
+  const side = i%2===0 ? -1 : 1;
+  const z = -15 + Math.floor(i/2)*2.35 + (Math.random()-.5)*1.2;
+  const x = side*(4.2+Math.random()*5.5);
+  const height = 3.2+Math.random()*2.8;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,height,8),trunkMat);
+  trunk.position.set(x,height/2-.12,z); trunk.castShadow=true; forestWorld.add(trunk);
+  for(let crown=0;crown<3;crown++){
+    const foliage = new THREE.Mesh(new THREE.ConeGeometry(1.05+Math.random()*.45,2.2,8),leafMats[i%leafMats.length]);
+    foliage.position.set(x,height*.58+crown*.72,z);
+    foliage.castShadow=true; forestWorld.add(foliage);
+  }
+}
+const stoneMat = material(0x34323c,.9);
+for(let i=0;i<13;i++){
+  const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(.25+Math.random()*.35,0),stoneMat);
+  stone.position.set((Math.random()-.5)*9,.08,-2-Math.random()*17);
+  stone.scale.y=.55; stone.castShadow=true; forestWorld.add(stone);
+}
+// A distant, softly glowing landmark gives the player a point to explore toward.
+const distantMarker = new THREE.Group();
+distantMarker.position.set(0,1.7,-20);
+forestWorld.add(distantMarker);
+const markerRing = new THREE.Mesh(new THREE.TorusGeometry(.8,.045,12,48),material(0x8c64c8,.3,.1,0x7d45c8,2));
+distantMarker.add(markerRing);
+const markerCore = new THREE.Mesh(new THREE.CircleGeometry(.74,40),new THREE.MeshBasicMaterial({color:0x171021,transparent:true,opacity:.82}));
+distantMarker.add(markerCore);
+const markerLight = new THREE.PointLight(0x8d6bc9,9,8,2);
+distantMarker.add(markerLight);
+const forestFireflies = new THREE.Group();
+forestWorld.add(forestFireflies);
+for(let i=0;i<36;i++){
+  const fly = new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),new THREE.MeshBasicMaterial({color:i%2?0x9ed7c3:0xbca2ed}));
+  fly.position.set((Math.random()-.5)*14,.4+Math.random()*3,-Math.random()*22);
+  fly.userData.phase=Math.random()*Math.PI*2;
+  forestFireflies.add(fly);
+}
+let inForest=false, portalReady=false;
+
 const castStage = new THREE.Group();
 scene.add(castStage);
 castStage.visible = false;
@@ -80,7 +142,7 @@ const clock=new THREE.Clock(), raycaster=new THREE.Raycaster(), interactables=[s
 const objective=document.querySelector('#objective'), start=document.querySelector('#start'), dialogue=document.querySelector('#dialogue'), dialogueText=document.querySelector('#dialogueText'), interactButton=document.querySelector('#interact');
 const lines=['The monitor flickers. A line of text appears: THREE PLAYERS REQUIRED.','A low hum vibrates through the room. The screen turns completely black.','Something moves behind the glass. A violet light spills across the desk.','A voice whispers from somewhere you cannot see: “You have been invited.”','The invitation is open. The story has only just begun.'];
 function say(text){dialogueText.textContent=text;dialogue.classList.remove('hidden');}
-function nextLine(){dialogIndex++;if(dialogIndex<lines.length)say(lines[dialogIndex]);else{dialogue.classList.add('hidden');objective.textContent='OBJECTIVE: The invitation is open';}}
+function nextLine(){dialogIndex++;if(dialogIndex<lines.length)say(lines[dialogIndex]);else{dialogue.classList.add('hidden');portalReady=true;objective.textContent='OBJECTIVE: The portal is open · Press E to enter';}}
 document.querySelector('#continue').addEventListener('click',nextLine);
 
 const castPanel=document.querySelector('#castPanel');
@@ -141,7 +203,7 @@ mobileLook.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPoi
 mobileLook.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.add(key);});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>touchMove.delete(key)));});
 interactButton.addEventListener('click',interact);
-function interact(){if(!started||activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('There is nothing close enough to interact with. Move toward the computer and try again.');}
-function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,3.1*dt);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-5.35,5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-5.35,5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!activated&&d<3.3)?'block':'none';if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
+function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x10191d);scene.fog=new THREE.Fog(0x10191d,7,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore the world beyond the screen';dialogue.classList.add('hidden');}\nfunction interact(){if(!started)return;if(inForest){say('The trees shift in the mist. The distant light is the only landmark you can make out.');return;}if(portalReady){enterForest();return;}if(activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('Move toward the computer and try again.');}
+function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,3.1*dt);camera.position.x=THREE.MathUtils.clamp(camera.position.x,inForest?-18:-5.35,inForest?18:5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,inForest?-24:-5.35,inForest?5.5:5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08;forestFireflies.children.forEach(p=>p.position.y+=Math.sin(t*1.8+p.userData.phase)*.0015);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t);renderer.render(scene,camera);}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
