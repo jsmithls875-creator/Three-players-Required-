@@ -139,6 +139,7 @@ function makeHuman(character) {
 }
 function makePip() {
   const group = new THREE.Group();
+  group.userData.blinkParts = [];
   const fur = mat(0xf1d3ad,.9), cream = mat(0xffe7c9,.92), chocolate = mat(0x87533e), robe = mat(0x75469d,.72), robeTrim = mat(0xe5b6fa,.5,.15), hat = mat(0x553078,.65), pink = mat(0xd889a5);
   const eye = mat(0x25182e,.2), glowMat = mat(0xffd98a,.2,.1,0xffa83d,2.2);
   // Cat body, paws, tail and large expressive feline head.
