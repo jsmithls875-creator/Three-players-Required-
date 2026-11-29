@@ -516,6 +516,17 @@ function showDiscordChat(count,messages){
   }
 }
 function hideDiscordChat(){discordOverlay.style.display='none';}
+
+const gameInvite=document.createElement('div');
+gameInvite.id='threePlayerInvite';
+gameInvite.style.cssText='display:none;position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));padding:24px;background:linear-gradient(145deg,#17152c,#090b18);border:1px solid #a56cff;border-radius:14px;box-shadow:0 0 0 100vmax rgba(2,3,12,.64),0 0 45px #813dff88;color:#f5f0ff;text-align:center;font:14px/1.5 Inter,system-ui,sans-serif';
+gameInvite.innerHTML='<div style="font-size:11px;letter-spacing:.22em;color:#c49aff">INCOMING INVITATION</div><div style="font-size:30px;font-weight:800;margin:9px 0">THREE PLAYERS<br>REQUIRED</div><div style="color:#c9c5df">This session cannot be closed or dismissed.</div><div style="margin:17px 0;padding:12px;background:#ffffff0c;border:1px solid #ffffff20;border-radius:8px"><div style="font-size:11px;color:#aeb3d3">PLAYERS REQUIRED</div><strong id="inviteStatus" style="font-size:16px">1 / 3 CONNECTED</strong></div><div id="inviteInstruction" style="color:#e6ddff">Invite exactly two other players to continue.</div><div style="margin-top:18px;padding:11px;border-radius:7px;background:#6d39c5;color:white;font-weight:800;letter-spacing:.08em">INVITE TWO PLAYERS</div>';
+document.body.appendChild(gameInvite);
+const inviteStatus=gameInvite.querySelector('#inviteStatus');
+const inviteInstruction=gameInvite.querySelector('#inviteInstruction');
+function showGameInvite(status,instruction){gameInvite.style.display='block';inviteStatus.textContent=status;inviteInstruction.textContent=instruction;}
+function hideGameInvite(){gameInvite.style.display='none';}
+
 const discordScript=[
   {name:'Cletus',color:'#d6a879',time:'8:41 PM',text:'Anybody else getting this weird invitation on their screen?'},
   {name:'Maddie',color:'#c49aff',time:'8:42 PM',text:'I just joined. And yes — mine says “Three Players Required.”'},
@@ -598,7 +609,7 @@ function caption(text){cinematicCaption.textContent=text;cinematicCaption.classL
 function startCinematic(){
   start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.add('hidden');
   document.body.classList.add('playing');
-  cinematic=true; cinematicTime=0; cinematicPhase='discord'; hideDiscordChat();
+  cinematic=true; cinematicTime=0; cinematicPhase='discord'; hideDiscordChat(); hideGameInvite();
   started=false; inForest=false; room.visible=false; homeWorld.visible=true; forestWorld.visible=false;
   introGroup.visible=true; castStage.visible=false; portal.visible=false; particles.visible=false;
   for(const id of homeIds){
@@ -660,11 +671,35 @@ function updateCinematic(dt){
     }else if(t<8.8){
       showDiscordChat(3,discordScript);
     }else{
-      hideDiscordChat();
-      cinematicPhase='signal'; cinematicTime=0;
-      camera.position.set(0,7.2,20.5); camera.lookAt(0,1.1,-1.1);
-      caption('Then every monitor flickers at once. A message appears: THREE PLAYERS REQUIRED.');
-      objective.textContent='THREE PLAYERS REQUIRED';
+      cinematicPhase='invite'; cinematicTime=0;
+      camera.position.set(8.2,1.85,4.55); camera.lookAt(8.2,1.58,-1.95);
+      caption('Scott’s screen suddenly changes. The invitation will not let him leave.');
+    }
+  }else if(cinematicPhase==='invite'){
+    camera.position.lerp(new THREE.Vector3(8.2,1.85,4.55),Math.min(1,dt*2.4));
+    camera.lookAt(8.2,1.58,-1.95);
+    if(t<1.8){
+      showDiscordChat(3,[...discordScript,{name:'SYSTEM',color:'#c49aff',text:'Scott has received a private invitation.'}]);
+      showGameInvite('1 / 3 CONNECTED','Scott cannot close this screen. His only option is to invite two players.');
+    }else if(t<4.3){
+      showDiscordChat(3,[...discordScript,{name:'Scott',color:'#79c9ed',text:'Guys, something just popped up. I can’t close it.'},{name:'Scott',color:'#79c9ed',text:'It says Three Players Required. It only lets me invite two people.'}]);
+      showGameInvite('1 / 3 CONNECTED','Waiting for Scott to invite Cletus and Maddie…');
+    }else if(t<6.4){
+      showDiscordChat(3,[...discordScript,{name:'Scott',color:'#79c9ed',text:'Can you both enter with me? It says all three have to enter together.'},{name:'Cletus',color:'#d6a879',text:'You want us to click it too?'},{name:'Scott',color:'#79c9ed',text:'Yes. Both of you. Please.'}]);
+      showGameInvite('INVITES SENT: 2','Cletus and Maddie have been invited. The session is waiting for both.');
+    }else if(t<8.5){
+      showDiscordChat(3,[...discordScript,{name:'Maddie',color:'#c49aff',text:'I got it. I’m not leaving you alone in there.'},{name:'Cletus',color:'#d6a879',text:'Neither am I. We go in together.'},{name:'SYSTEM',color:'#c49aff',text:'Cletus accepted. Maddie accepted. All players ready.'}]);
+      showGameInvite('3 / 3 CONNECTED','Cletus ✓   Maddie ✓   Scott ✓ — All three must enter together.');
+    }else{
+      showDiscordChat(3,[...discordScript,{name:'Scott',color:'#79c9ed',text:'Ready? On three.'},{name:'Maddie',color:'#c49aff',text:'Together.'},{name:'Cletus',color:'#d6a879',text:'One… two… three.'}]);
+      showGameInvite('ALL THREE PLAYERS READY','The invitation opens only when all three enter together.');
+      if(t>10.2){
+        hideGameInvite(); hideDiscordChat();
+        cinematicPhase='signal'; cinematicTime=0;
+        camera.position.set(0,7.2,20.5); camera.lookAt(0,1.1,-1.1);
+        caption('Three confirmations. Three screens. One invitation. Their computers awaken together.');
+        objective.textContent='THREE PLAYERS REQUIRED';
+      }
     }
   }else if(cinematicPhase==='homeCuts'){
     const shot=Math.min(2,Math.floor(t/2.35));
