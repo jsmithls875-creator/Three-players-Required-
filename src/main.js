@@ -318,6 +318,113 @@ for (const character of CHARACTERS) {
 }
 
 
+
+// Cinematic opening cast: Cletus, Maddie and Scott share the room before the pull.
+const introGroup = new THREE.Group(); room.add(introGroup);
+const introActors = new Map();
+const introStarts = {
+  cletus: new THREE.Vector3(-1.25,0,-1.35),
+  maddie: new THREE.Vector3(0,0,-1.05),
+  scott: new THREE.Vector3(1.25,0,-1.35)
+};
+for (const id of ['cletus','maddie','scott']) {
+  const character = CHARACTERS.find(item=>item.id===id);
+  const actor = createCharacterFigure(character);
+  actor.position.copy(introStarts[id]);
+  actor.rotation.y = Math.PI;
+  actor.scale.multiplyScalar(.78);
+  introGroup.add(actor);
+  introActors.set(id,actor);
+}
+let cinematic = false, cinematicTime = 0, cinematicPhase = 'off';
+let forestArrivalActors = new Map();
+const cinematicCaption = document.createElement('div');
+cinematicCaption.id='cinematicCaption';
+cinematicCaption.className='cinematic-caption hidden';
+document.body.appendChild(cinematicCaption);
+const cinematicFade = document.createElement('div');
+cinematicFade.id='cinematicFade';
+document.body.appendChild(cinematicFade);
+function caption(text){cinematicCaption.textContent=text;cinematicCaption.classList.remove('hidden');}
+function startCinematic(){
+  start.classList.add('hidden'); castPanel.classList.add('hidden');
+  document.body.classList.add('playing');
+  cinematic=true; cinematicTime=0; cinematicPhase='conversation';
+  started=false; inForest=false; room.visible=true; forestWorld.visible=false;
+  introGroup.visible=true; castStage.visible=false; portal.visible=true; particles.visible=true;
+  camera.position.set(-2.8,2.05,3.65); camera.lookAt(0,1.15,-1.15);
+  yaw=0; pitch=0; cinematicFade.style.opacity='0';
+  caption('Cletus turns to Maddie and Scott. The three friends speak together beside the computer.');
+  objective.textContent='THE INVITATION';
+}
+function placeArrival(){
+  introGroup.visible=false; room.visible=false; portal.visible=false; particles.visible=false;
+  forestWorld.visible=true; scene.background=new THREE.Color(0x080a48); scene.fog=new THREE.Fog(0x080a48,9,34);
+  const arrival = new THREE.Group(); forestWorld.add(arrival);
+  for(const id of ['cletus','maddie','scott']){
+    const actor=createCharacterFigure(CHARACTERS.find(item=>item.id===id));
+    actor.position.set(id==='cletus'?-0.85:id==='maddie'?0:0.85,0,1.0+(id==='maddie'?.25:0));
+    actor.rotation.y=Math.PI;
+    arrival.add(actor); forestArrivalActors.set(id,actor);
+  }
+  camera.position.set(0,2.25,5.8); camera.lookAt(0,1.1,-1.5);
+  caption('Together, they emerge into Asteria.');
+  objective.textContent='OBJECTIVE: Explore Asteria together';
+}
+function updateCinematic(dt){
+  if(!cinematic)return;
+  cinematicTime+=dt;
+  const t=cinematicTime;
+  if(cinematicPhase==='conversation'){
+    const target=new THREE.Vector3(-2.2,1.9,2.9);
+    camera.position.lerp(target,Math.min(1,dt*1.4));
+    camera.lookAt(0,1.05,-1.15);
+    // Small head turns make the trio visibly acknowledge one another.
+    introActors.get('cletus').rotation.y=Math.PI+Math.sin(t*1.5)*.22;
+    introActors.get('maddie').rotation.y=Math.PI-.32+Math.sin(t*1.2)*.1;
+    introActors.get('scott').rotation.y=Math.PI+.32+Math.sin(t*1.1)*.1;
+    if(t>4.2){cinematicPhase='awakening';cinematicTime=0;caption('The computer flickers. A strange light spills across the room.');}
+  } else if(cinematicPhase==='awakening'){
+    camera.position.lerp(new THREE.Vector3(.85,2.0,3.35),Math.min(1,dt*1.2));
+    camera.lookAt(0,1.2,-2.7);
+    screen.material.emissive.setHex(t<1.3?0x301050:0x8b25ff);
+    screen.material.emissiveIntensity=1.2+Math.sin(t*13)*1.4;
+    glow.intensity=10+Math.max(0,t-1)*15;
+    ring.scale.setScalar(1+Math.max(0,t-1)*.45);
+    if(t>3.0){cinematicPhase='pull';cinematicTime=0;caption('The pull catches all three. They are drawn toward the screen.');}
+  } else if(cinematicPhase==='pull'){
+    const progress=Math.min(1,t/3.2);
+    for(const [id,actor] of introActors){
+      const start=introStarts[id];
+      actor.position.set(
+        THREE.MathUtils.lerp(start.x,0,progress),
+        THREE.MathUtils.lerp(start.y,1.55,progress)+Math.sin(progress*Math.PI)*.42,
+        THREE.MathUtils.lerp(start.z,-3.18,progress)
+      );
+      actor.rotation.z=Math.sin(progress*Math.PI*2+(id==='maddie'?1:id==='scott'?2:0))*.24;
+      actor.rotation.y=Math.PI+progress*.7;
+      actor.scale.setScalar(.78*(1-progress*.55));
+    }
+    camera.position.lerp(new THREE.Vector3(.25,2.0,1.2),Math.min(1,dt*1.6));
+    camera.lookAt(0,1.45,-2.6);
+    glow.intensity=25+progress*35;
+    ring.scale.setScalar(2.1+progress*2.2);
+    cinematicFade.style.opacity=String(Math.max(0,(progress-.72)/.28));
+    if(progress>=1){cinematicPhase='arrival';cinematicTime=0;placeArrival();cinematicFade.style.opacity='1';}
+  } else if(cinematicPhase==='arrival'){
+    cinematicFade.style.opacity=String(Math.max(0,1-t/1.2));
+    camera.position.lerp(new THREE.Vector3(0,2.0,5.2),Math.min(1,dt*.8));
+    camera.lookAt(0,1.0,-2.0);
+    if(t>1.5){
+      cinematic=false; cinematicPhase='off'; cinematicFade.style.opacity='0';
+      started=true; inForest=true; portalReady=false; activated=true;
+      caption('The three stand together in Asteria. Your adventure begins.');
+      objective.textContent='OBJECTIVE: Explore Asteria together';
+      setTimeout(()=>cinematicCaption.classList.add('hidden'),4200);
+    }
+  }
+}
+
 const keys=new Set(), touchMove=new Set();let yaw=0,pitch=0,started=false,locked=false,activated=false,dialogIndex=0,lookPointer=null,lastX=0,lastY=0;
 const clock=new THREE.Clock(), raycaster=new THREE.Raycaster(), interactables=[screen];
 const objective=document.querySelector('#objective'), start=document.querySelector('#start'), dialogue=document.querySelector('#dialogue'), dialogueText=document.querySelector('#dialogueText'), interactButton=document.querySelector('#interact');
@@ -354,14 +461,7 @@ function returnToTitle(){
   castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
   camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
 }
-function enterStory(){
-  started=true; document.body.classList.add('playing');
-  start.classList.add('hidden'); castPanel.classList.add('hidden');
-  castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
-  camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
-  objective.textContent='OBJECTIVE: Find the computer · '+selectedCharacter.name.toUpperCase();
-  if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
-}
+function enterStory(){ startCinematic(); }
 document.querySelector('#startButton').addEventListener('click',enterStory);
 document.querySelector('#meetCastButton').addEventListener('click',openCharacterGallery);
 document.querySelector('#backToTitle').addEventListener('click',returnToTitle);
@@ -384,14 +484,15 @@ mobileLook.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPoi
 mobileLook.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.add(key);});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>touchMove.delete(key)));});
 interactButton.addEventListener('click',interact);
-function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x080a48);scene.fog=new THREE.Fog(0x080a48,9,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore the world beyond the screen';dialogue.classList.add('hidden');}
+function enterForest(){inForest=true;room.visible=false;portal.visible=false;particles.visible=false;forestWorld.visible=true;scene.background=new THREE.Color(0x080a48);scene.fog=new THREE.Fog(0x080a48,9,34);camera.position.set(0,1.65,3.5);yaw=0;pitch=0;camera.rotation.set(0,0,0);objective.textContent='OBJECTIVE: Explore Asteria together';dialogue.classList.add('hidden');}
 function interact(){if(!started)return;if(inForest){say('The trees shift in the mist. The distant light is the only landmark you can make out.');return;}if(portalReady){enterForest();return;}if(activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('Move toward the computer and try again.');}
 let walkPhase=0;
-function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,2.65*dt);walkPhase+=dt*10;camera.position.x=THREE.MathUtils.clamp(camera.position.x,inForest?-18:-5.35,inForest?18:5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,inForest?-24:-5.35,inForest?5.5:5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+function update(dt,t){if(!started||cinematic)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,2.65*dt);walkPhase+=dt*10;camera.position.x=THREE.MathUtils.clamp(camera.position.x,inForest?-18:-5.35,inForest?18:5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,inForest?-24:-5.35,inForest?5.5:5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
 camera.position.y=1.65+(move.lengthSq()?Math.sin(walkPhase)*.018:0);const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08; markerRing.scale.setScalar(1+Math.sin(t*1.2)*.035);forestFireflies.children.forEach(p=>p.position.y=p.userData.baseY+Math.sin(t*1.4+p.userData.phase)*.16);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  updateCinematic(dt);
   update(dt,t);
   // Subtle idle breathing, weight shifts and occasional blinks make the cast feel present.
   for(const [id,figure] of characterFigures){
