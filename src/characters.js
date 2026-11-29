@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // provisional until their descriptions from the book are supplied.
 // Pip is intentionally a non-human, dessert-inspired cat wizard/guardian.
 export const CHARACTERS = [
-  { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x30231f, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
+  { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x17151a, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
   { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0x75452e, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
   { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x493a30, outfit: 0x557c68, pants: 0x303e3a, style: 'swept' },
   { id: 'pip', name: 'Pip', role: 'Dessert cat wizard · Guardian healer', note: 'A sweet little feline spellcaster with a healing glow', skin: 0xf0c7a4, hair: 0x8b5cba, outfit: 0x70439a, pants: 0x39244f, style: 'cat' }
@@ -73,6 +73,8 @@ function makeHuman(character) {
   }
   // Subtle collar and clothing seams add definition to the outfit.
   mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
+  // Cletus is tall and thin, with dark hair, per the author's description.
+  if (character.id === 'cletus') group.scale.set(.84, 1.13, .84);
   return group;
 }
 function makePip() {
