@@ -666,7 +666,7 @@ function updateCinematic(dt){
       caption('Then every monitor flickers at once. A message appears: THREE PLAYERS REQUIRED.');
       objective.textContent='THREE PLAYERS REQUIRED';
     }
-  if(cinematicPhase==='homeCuts'){
+  }else if(cinematicPhase==='homeCuts'){
     const shot=Math.min(2,Math.floor(t/2.35));
     const id=homeIds[shot], homeX=introStarts[id].x;
     const target=new THREE.Vector3(homeX,1.82,5.05);
