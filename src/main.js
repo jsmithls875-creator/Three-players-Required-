@@ -2,17 +2,39 @@ import * as THREE from 'three';
 import { CHARACTERS, createCharacterFigure } from './characters.js';
 import './style.css';
 
+// Surface startup failures instead of leaving players with an unexplained blank screen.
+function showStartupError(message) {
+  let panel = document.querySelector('#startupError');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'startupError';
+    panel.setAttribute('role', 'alert');
+    panel.innerHTML = '<strong>THE GAME COULD NOT START</strong><p id="startupErrorText"></p><small>Try updating your browser and enabling hardware acceleration. If this keeps happening, send the error text to support.</small>';
+    document.body.appendChild(panel);
+  }
+  panel.querySelector('#startupErrorText').textContent = String(message || 'Unknown startup error');
+}
+window.addEventListener('error', event => showStartupError(event.message || 'A script error occurred'));
+window.addEventListener('unhandledrejection', event => showStartupError(event.reason?.message || event.reason || 'A loading request failed'));
+
 const mount = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080711);
 scene.fog = new THREE.Fog(0x080711, 5, 19);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 1.65, 4.7);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
+} catch (error) {
+  showStartupError(error?.message || 'WebGL is unavailable in this browser.');
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.autoUpdate = true;
 renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -90,7 +112,7 @@ box('wardrobe',[1.5,3,.8],[4.6,1.5,-5.45],material(0x241b2a));
 for(const x of [4.25,4.95])box('wardrobe door',[.66,2.8,.045],[x,1.5,-5.02],wood);
 scene.add(new THREE.HemisphereLight(0x9a83bf,0x17101d,.45));
 const moon=new THREE.DirectionalLight(0x9581c6,.7);moon.position.set(-4,7,4);moon.castShadow=true;
-moon.shadow.mapSize.set(2048,2048); moon.shadow.camera.left=-9; moon.shadow.camera.right=9;
+moon.shadow.mapSize.set(1024,1024); moon.shadow.camera.left=-9; moon.shadow.camera.right=9;
 moon.shadow.camera.top=8; moon.shadow.camera.bottom=-8; moon.shadow.bias=-.00015; scene.add(moon);
 const lamp=new THREE.PointLight(0x9c5bd7,18,8,2);lamp.position.set(0,2.9,-3.1);scene.add(lamp);
 const portal=new THREE.Group();portal.position.set(0,1.65,-3.60);scene.add(portal);
@@ -132,7 +154,7 @@ for(let i=0;i<24;i++){
 const forestAmbient=new THREE.HemisphereLight(0x7585ff,0x08051c,1.12); forestWorld.add(forestAmbient);
 const forestMoon=new THREE.DirectionalLight(0xa6b5ff,2.1);
 forestMoon.position.set(-5,12,-13); forestMoon.castShadow=true;
-forestMoon.shadow.mapSize.set(2048,2048); forestMoon.shadow.camera.left=-18; forestMoon.shadow.camera.right=18;
+forestMoon.shadow.mapSize.set(1024,1024); forestMoon.shadow.camera.left=-18; forestMoon.shadow.camera.right=18;
 forestMoon.shadow.camera.top=14; forestMoon.shadow.camera.bottom=-14; forestWorld.add(forestMoon);
 const forestMoonDisc=new THREE.Mesh(new THREE.CircleGeometry(1.12,64),new THREE.MeshBasicMaterial({color:0xdce7ff}));
 forestMoonDisc.position.set(0,7.8,-27); forestWorld.add(forestMoonDisc);
