@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CHARACTERS, createCharacterFigure } from './characters.js';
 import './style.css';
 
@@ -25,12 +30,12 @@ const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 10
 camera.position.set(0, 1.65, 4.7);
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false });
 } catch (error) {
   showStartupError(error?.message || 'WebGL is unavailable in this browser.');
   throw error;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -40,6 +45,27 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 mount.appendChild(renderer.domElement);
+
+// High-quality real-time lighting and restrained cinematic post-processing.
+// The passes are ordered deliberately: render -> ambient occlusion -> bloom -> output/tone mapping.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const ambientOcclusion = new SSAOPass(scene, camera, innerWidth, innerHeight);
+ambientOcclusion.kernelRadius = 8;
+ambientOcclusion.minDistance = 0.004;
+ambientOcclusion.maxDistance = 0.12;
+composer.addPass(ambientOcclusion);
+
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(innerWidth, innerHeight),
+  0.28, // restrained glow strength
+  0.32, // soft spread
+  0.86  // only the brightest emissive details bloom
+);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
 
 const material = (color, roughness=.8, metalness=0, emissive=0x000000, intensity=0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity:intensity });
@@ -109,11 +135,11 @@ box('bedside table',[.75,.8,.7],[-5.05,.4,-.9],wood);
 box('bedside drawer',[.58,.2,.035],[-5.05,.5,-.53],trim,false);
 box('wardrobe',[1.5,3,.8],[4.6,1.5,-5.45],material(0x241b2a));
 for(const x of [4.25,4.95])box('wardrobe door',[.66,2.8,.045],[x,1.5,-5.02],wood);
-scene.add(new THREE.HemisphereLight(0x9a83bf,0x17101d,.45));
-const moon=new THREE.DirectionalLight(0x9581c6,.7);moon.position.set(-4,7,4);moon.castShadow=true;
-moon.shadow.mapSize.set(1024,1024); moon.shadow.camera.left=-9; moon.shadow.camera.right=9;
+const roomAmbient = new THREE.HemisphereLight(0xb6a3d4,0x17101d,.62); scene.add(roomAmbient);
+const moon=new THREE.DirectionalLight(0xc2b7e8,1.05);moon.position.set(-4,7,4);moon.castShadow=true;
+moon.shadow.mapSize.set(2048,2048); moon.shadow.camera.left=-9; moon.shadow.camera.right=9;
 moon.shadow.camera.top=8; moon.shadow.camera.bottom=-8; moon.shadow.bias=-.00015; scene.add(moon);
-const lamp=new THREE.PointLight(0x9c5bd7,18,8,2);lamp.position.set(0,2.9,-3.1);scene.add(lamp);
+const lamp=new THREE.PointLight(0x9c5bd7,12,8,2);lamp.position.set(0,2.9,-3.1);scene.add(lamp);
 const portal=new THREE.Group();portal.position.set(0,1.65,-3.60);scene.add(portal);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,12,64),purple);portal.add(ring);
 const core=new THREE.Mesh(new THREE.CircleGeometry(.34,48),new THREE.MeshBasicMaterial({color:0x10051d,transparent:true,opacity:.95}));portal.add(core);
@@ -150,17 +176,17 @@ for(let i=0;i<24;i++){
 }
 
 // Cold moonlight, distant haze and restrained pools of bioluminescent color.
-const forestAmbient=new THREE.HemisphereLight(0x7585ff,0x08051c,1.12); forestWorld.add(forestAmbient);
-const forestMoon=new THREE.DirectionalLight(0xa6b5ff,2.1);
+const forestAmbient=new THREE.HemisphereLight(0x9ba9d8,0x08051c,.78); forestWorld.add(forestAmbient);
+const forestMoon=new THREE.DirectionalLight(0xb7c4ef,2.35);
 forestMoon.position.set(-5,12,-13); forestMoon.castShadow=true;
-forestMoon.shadow.mapSize.set(1024,1024); forestMoon.shadow.camera.left=-18; forestMoon.shadow.camera.right=18;
+forestMoon.shadow.mapSize.set(2048,2048); forestMoon.shadow.camera.left=-18; forestMoon.shadow.camera.right=18;
 forestMoon.shadow.camera.top=14; forestMoon.shadow.camera.bottom=-14; forestWorld.add(forestMoon);
 const forestMoonDisc=new THREE.Mesh(new THREE.CircleGeometry(1.12,64),new THREE.MeshBasicMaterial({color:0xdce7ff}));
 forestMoonDisc.position.set(0,7.8,-27); forestWorld.add(forestMoonDisc);
-const moonGlow=new THREE.PointLight(0x9caeff,42,38,2); moonGlow.position.set(0,6.5,-24); forestWorld.add(moonGlow);
-const bluePool=new THREE.PointLight(0x353dff,24,24,2); bluePool.position.set(0,2.8,-9); forestWorld.add(bluePool);
-const cyanPool=new THREE.PointLight(0x00dfff,13,9,2); cyanPool.position.set(-3,.7,-3); forestWorld.add(cyanPool);
-const pinkPool=new THREE.PointLight(0xe72bff,12,8,2); pinkPool.position.set(4,.65,-5); forestWorld.add(pinkPool);
+const moonGlow=new THREE.PointLight(0xaab9ff,26,38,2); moonGlow.position.set(0,6.5,-24); forestWorld.add(moonGlow);
+const bluePool=new THREE.PointLight(0x535cff,13,24,2); bluePool.position.set(0,2.8,-9); forestWorld.add(bluePool);
+const cyanPool=new THREE.PointLight(0x28c9e8,7,9,2); cyanPool.position.set(-3,.7,-3); forestWorld.add(cyanPool);
+const pinkPool=new THREE.PointLight(0xc45be8,6,8,2); pinkPool.position.set(4,.65,-5); forestWorld.add(pinkPool);
 
 // Painterly dark trunks, broad silhouettes and crooked branches frame the clearing.
 const bark=material(0x17142d,.98), barkEdge=material(0x40305f,.9), barkHighlight=material(0x625080,.88);
@@ -515,6 +541,6 @@ function animate(){
       for(const eye of (figure.userData.blinkParts||[]))eye.scale.y=.82;
     }
   }
-  renderer.render(scene,camera);
+  composer.render();
 }animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ambientOcclusion.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);});
