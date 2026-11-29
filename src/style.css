@@ -47,3 +47,18 @@ body:not(.playing) #mobileControls{display:none}
 .cinematic-caption{position:fixed;z-index:50;left:50%;bottom:9%;transform:translateX(-50%);width:min(720px,calc(100% - 36px));padding:16px 22px;text-align:center;background:linear-gradient(90deg,transparent,#090711eF 15%,#090711ef 85%,transparent);border-top:1px solid #b98ce477;border-bottom:1px solid #b98ce477;color:#f1e6ff;font:500 14px/1.65 Cinzel,serif;letter-spacing:.035em;text-shadow:0 2px 12px #000}
 #cinematicFade{position:fixed;z-index:60;inset:0;background:#05030c;opacity:0;pointer-events:none;transition:opacity .08s linear}
 @media(max-width:600px){.cinematic-caption{bottom:18%;font-size:12px;padding:13px 14px}}
+
+/* Three-player ready lobby */
+.lobby-panel{width:min(850px,calc(100% - 28px));padding:30px 26px;max-height:calc(100% - 28px);overflow:auto}
+.lobby-panel h2{font:600 clamp(22px,4vw,34px) Cinzel,serif;letter-spacing:.1em;margin:12px 0}
+.lobby-subtitle{color:#e6d3ff;font-size:11px;letter-spacing:.16em;margin:8px 0 22px}
+.lobby-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lobby-card{padding:18px 12px;background:linear-gradient(160deg,#20162d,#0c0a14);border:1px solid #80649d88;border-radius:3px;transition:border-color .25s,box-shadow .25s}
+.lobby-card.ready{border-color:#8ed6ad;box-shadow:0 0 20px #54c98b25}
+.player-number{font-size:9px;letter-spacing:.2em;color:#c5a3e8}
+.lobby-card h3{font:600 19px Cinzel,serif;color:#f5eaff;margin:12px 0 7px}
+.lobby-card p{min-height:32px;font-size:10px;line-height:1.5;color:#aa9dbb;margin-bottom:14px}
+.ready-button{width:100%;padding:11px 7px;font-size:9px}
+.lobby-card.ready .ready-button{background:#244b38;border-color:#8ed6ad;color:#e5ffef;cursor:default}
+.lobby-note{font-size:9px;line-height:1.6;color:#9486a4;letter-spacing:.08em;margin:18px auto 4px;max-width:570px}
+@media(max-width:620px){.lobby-panel{padding:22px 15px}.lobby-grid{grid-template-columns:1fr;gap:8px}.lobby-card{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:12px}.lobby-card .player-number,.lobby-card h3,.lobby-card p{grid-column:1}.lobby-card h3{margin:5px 0}.lobby-card p{min-height:0;margin:0}.lobby-card .ready-button{grid-column:2;grid-row:1/4;width:112px}.lobby-note{font-size:8px}}
