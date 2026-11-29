@@ -197,12 +197,14 @@ pedestal.position.set(0,.02,-1.45); pedestal.castShadow=true; castStage.add(pede
 const pedestalTop = new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.035,48), material(0x80619e,.3,.45,0x3d1c55,.5));
 pedestalTop.position.set(0,.18,-1.45); castStage.add(pedestalTop);
 const characterFigures = new Map();
+const characterMotion = new Map();
 for (const character of CHARACTERS) {
   const figure = createCharacterFigure(character);
   figure.position.set(0,.2,-1.45);
   figure.visible = character.id === 'cletus';
   castStage.add(figure);
   characterFigures.set(character.id, figure);
+  characterMotion.set(character.id,{baseY:figure.position.y,phase:Math.random()*Math.PI*2,nextBlink:Math.random()*3+2,blink:0});
 }
 
 
@@ -277,5 +279,31 @@ function interact(){if(!started)return;if(inForest){say('The trees shift in the 
 let walkPhase=0;
 function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,2.65*dt);walkPhase+=dt*10;camera.position.x=THREE.MathUtils.clamp(camera.position.x,inForest?-18:-5.35,inForest?18:5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,inForest?-24:-5.35,inForest?5.5:5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
 camera.position.y=1.65+(move.lengthSq()?Math.sin(walkPhase)*.018:0);const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!inForest&&((!activated&&d<3.3)||(portalReady&&d<4.5)))?'block':'none';if(inForest){markerRing.rotation.z=Math.sin(t*.55)*.08;forestFireflies.children.forEach(p=>p.position.y+=Math.sin(t*1.8+p.userData.phase)*.0015);}if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t);renderer.render(scene,camera);}animate();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  update(dt,t);
+  // Subtle idle breathing, weight shifts and occasional blinks make the cast feel present.
+  for(const [id,figure] of characterFigures){
+    const motion=characterMotion.get(id);
+    const active=castStage.visible&&figure.visible;
+    if(active){
+      figure.position.y=motion.baseY+Math.sin(t*1.45+motion.phase)*.018;
+      figure.rotation.y=Math.sin(t*.72+motion.phase)*.045;
+      figure.rotation.z=Math.sin(t*.95+motion.phase)*.008;
+      if(motion.blink<=0&&t>motion.nextBlink){
+        motion.blink=.16;
+        motion.nextBlink=t+2.8+Math.random()*3.5;
+      }
+      if(motion.blink>0)motion.blink=Math.max(0,motion.blink-dt);
+      const blinkScale=motion.blink>0?Math.max(.08,Math.abs(motion.blink-.08)/.08):1;
+      for(const eye of (figure.userData.blinkParts||[]))eye.scale.y=.82*.55+(.82*.45)*blinkScale;
+    } else {
+      figure.position.y=motion.baseY;
+      figure.rotation.set(0,0,0);
+      for(const eye of (figure.userData.blinkParts||[]))eye.scale.y=.82;
+    }
+  }
+  renderer.render(scene,camera);
+}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
