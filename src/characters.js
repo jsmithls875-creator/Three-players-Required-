@@ -229,3 +229,4 @@ export function createCharacterFigure(character) {
     if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
   });
   return figure;
+}
