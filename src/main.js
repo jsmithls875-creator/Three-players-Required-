@@ -134,8 +134,8 @@ const forestMoon=new THREE.DirectionalLight(0xa6b5ff,2.1);
 forestMoon.position.set(-5,12,-13); forestMoon.castShadow=true;
 forestMoon.shadow.mapSize.set(2048,2048); forestMoon.shadow.camera.left=-18; forestMoon.shadow.camera.right=18;
 forestMoon.shadow.camera.top=14; forestMoon.shadow.camera.bottom=-14; forestWorld.add(forestMoon);
-const moon=new THREE.Mesh(new THREE.CircleGeometry(1.12,64),new THREE.MeshBasicMaterial({color:0xdce7ff}));
-moon.position.set(0,7.8,-27); forestWorld.add(moon);
+const forestMoonDisc=new THREE.Mesh(new THREE.CircleGeometry(1.12,64),new THREE.MeshBasicMaterial({color:0xdce7ff}));
+forestMoonDisc.position.set(0,7.8,-27); forestWorld.add(forestMoonDisc);
 const moonGlow=new THREE.PointLight(0x9caeff,42,38,2); moonGlow.position.set(0,6.5,-24); forestWorld.add(moonGlow);
 const bluePool=new THREE.PointLight(0x353dff,24,24,2); bluePool.position.set(0,2.8,-9); forestWorld.add(bluePool);
 const cyanPool=new THREE.PointLight(0x00dfff,13,9,2); cyanPool.position.set(-3,.7,-3); forestWorld.add(cyanPool);
@@ -159,7 +159,7 @@ function addForestTree(x,z,h,lean=0){
     tube([[x,y,z],[x+side*.55,y+.35,z],[x+side*reach,y+.8,z-.25],[x+side*(reach+1),y+1.25,z-.5]],.12,bark);
   }
   for(let k=0;k<3;k++){
-    const crown=new THREE.Mesh(new THREE.ConeGeometry(2.0+Math.random()*1.1,4.5,8),canopy[(k+Math.round(x))%3<0?0:(k+Math.round(x))%3]);
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(2.0+Math.random()*1.1,4.5,8),canopy[(k+Math.abs(Math.round(x)))%3]);
     crown.position.set(x+(Math.random()-.5)*.7,h*.68+k*.78,z); crown.rotation.z=(Math.random()-.5)*.22; crown.castShadow=true; forestWorld.add(crown);
   }
 }
