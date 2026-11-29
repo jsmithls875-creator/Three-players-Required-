@@ -574,11 +574,11 @@ for(let i=0;i<homeIds.length;i++){
   homeVortices.set(id,{group:vortex,outer,inner,coreGlow,home});
   homeLights.set(id,{deskLamp,monitor:coreGlow});
 
-  // Over-ear gaming headphones: padded cups and a curved headband, worn in every home.
-  const headset=new THREE.Group(); actorHeadset(headset,id); 
-  actor.add(headset);
   const character=CHARACTERS.find(item=>item.id===id);
   const actor=createCharacterInstance(character);
+  // Over-ear gaming headphones: padded cups and a curved headband, worn in every home.
+  const headset=new THREE.Group(); actorHeadset(headset,id);
+  actor.add(headset);
   actor.position.copy(introStarts[id]);
   actor.rotation.y=Math.PI;
   actor.scale.multiplyScalar(.78);
