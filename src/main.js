@@ -417,19 +417,62 @@ for (const character of CHARACTERS) {
 
 
 
-// Cinematic opening cast: Cletus, Maddie and Scott share the room before the pull.
-const introGroup = new THREE.Group(); room.add(introGroup);
+// Cinematic opening: each player begins in a separate home, at their own computer.
+const homeWorld = new THREE.Group();
+scene.add(homeWorld);
+homeWorld.visible = false;
+const introGroup = new THREE.Group();
+homeWorld.add(introGroup);
 const introActors = new Map();
 const introStarts = {
-  cletus: new THREE.Vector3(-1.25,0,-1.35),
-  maddie: new THREE.Vector3(0,0,-1.05),
-  scott: new THREE.Vector3(1.25,0,-1.35)
+  cletus: new THREE.Vector3(-8.2,0,.55),
+  maddie: new THREE.Vector3(0,0,.55),
+  scott: new THREE.Vector3(8.2,0,.55)
 };
-for (const id of ['cletus','maddie','scott']) {
-  const character = CHARACTERS.find(item=>item.id===id);
-  const actor = createCharacterInstance(character);
+const homeScreens = new Map();
+const homeVortices = new Map();
+const homeLights = new Map();
+const homeIds = ['cletus','maddie','scott'];
+function homeBox(parent,name,size,position,materialRef,cast=true){
+  const object=new THREE.Mesh(new THREE.BoxGeometry(...size),materialRef);
+  object.name=name; object.position.set(...position);
+  object.castShadow=cast; object.receiveShadow=true; parent.add(object); return object;
+}
+for(let i=0;i<homeIds.length;i++){
+  const id=homeIds[i], x=introStarts[id].x;
+  const home=new THREE.Group(); home.position.x=x; homeWorld.add(home);
+  const wallMat=material(i===1?0x21172c:i===2?0x18202d:0x25202b,.95);
+  const floorMat=material(i===1?0x30233a:i===2?0x27303a:0x3a2c2b,.95);
+  const woodMat=material(i===1?0x49334a:i===2?0x39404b:0x594334,.82);
+  homeBox(home,id+' bedroom floor',[6,.16,7],[0,-.12,-.4],floorMat);
+  homeBox(home,id+' bedroom back wall',[6,3.6,.16],[0,1.8,-3.9],wallMat,false);
+  homeBox(home,id+' bedroom side wall',[.16,3.6,7],[-2.92,1.8,-.4],wallMat,false);
+  homeBox(home,id+' bedroom side wall',[.16,3.6,7],[2.92,1.8,-.4],wallMat,false);
+  // A bed and bedside lamp establish that this is each character's own home.
+  homeBox(home,id+' bed frame',[2.15,.32,2.75],[-1.85,.12,-.1],woodMat);
+  homeBox(home,id+' mattress',[2.08,.2,2.65],[-1.85,.38,-.1],material(0x777080,.95));
+  homeBox(home,id+' blanket',[2.1,.09,1.45],[-1.85,.52,.48],material(i===1?0x49335f:i===2?0x354b5a:0x675047,.95),false);
+  homeBox(home,id+' desk',[2.35,.14,.82],[.35,1.03,-1.85],woodMat);
+  for(const dx of [-.65,1.35]) homeBox(home,id+' desk leg',[.1,1,.1],[dx,.5,-1.85],dark);
+  homeBox(home,id+' monitor',[1.22,.82,.12],[.35,1.58,-2.02],dark);
+  const monitorScreen=homeBox(home,id+' computer display',[1.1,.69,.025],[.35,1.59,-1.948],material(0x05030b,.18,0,0x160a25,.55),false);
+  homeBox(home,id+' monitor stand',[.14,.27,.14],[.35,1.12,-2.02],dark,false);
+  homeBox(home,id+' monitor base',[.5,.055,.25],[.35,1.0,-2.02],dark,false);
+  homeBox(home,id+' keyboard',[.78,.035,.22],[.35,1.13,-1.25],material(0x17151e),false);
+  // A luminous ring is dormant inside the monitor until the invitation wakes up.
+  const vortex=new THREE.Group(); vortex.position.set(.35,1.59,-1.925); home.add(vortex);
+  const vortexMat=new THREE.MeshBasicMaterial({color:0xa84cff,transparent:true,opacity:0});
+  const outer=new THREE.Mesh(new THREE.TorusGeometry(.27,.018,10,56),vortexMat); vortex.add(outer);
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(.18,.009,8,48),new THREE.MeshBasicMaterial({color:0x70eaff,transparent:true,opacity:0})); vortex.add(inner);
+  const coreGlow=new THREE.PointLight(0x9c35ff,0,4,2); coreGlow.position.set(.35,1.7,-1.6); home.add(coreGlow);
+  const deskLamp=new THREE.PointLight(i===1?0xb68aff:0xffc58a,2.2,4,2); deskLamp.position.set(-1.65,1.8,-1.2); home.add(deskLamp);
+  homeScreens.set(id,monitorScreen);
+  homeVortices.set(id,{group:vortex,outer,inner,coreGlow,home});
+  homeLights.set(id,{deskLamp,monitor:coreGlow});
+  const character=CHARACTERS.find(item=>item.id===id);
+  const actor=createCharacterInstance(character);
   actor.position.copy(introStarts[id]);
-  actor.rotation.y = Math.PI;
+  actor.rotation.y=Math.PI;
   actor.scale.multiplyScalar(.78);
   introGroup.add(actor);
   introActors.set(id,actor);
@@ -447,16 +490,25 @@ function caption(text){cinematicCaption.textContent=text;cinematicCaption.classL
 function startCinematic(){
   start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.add('hidden');
   document.body.classList.add('playing');
-  cinematic=true; cinematicTime=0; cinematicPhase='conversation';
-  started=false; inForest=false; room.visible=true; forestWorld.visible=false;
-  introGroup.visible=true; castStage.visible=false; portal.visible=true; particles.visible=true;
-  camera.position.set(-2.8,2.05,3.65); camera.lookAt(0,1.15,-1.15);
+  cinematic=true; cinematicTime=0; cinematicPhase='homeCuts';
+  started=false; inForest=false; room.visible=false; homeWorld.visible=true; forestWorld.visible=false;
+  introGroup.visible=true; castStage.visible=false; portal.visible=false; particles.visible=false;
+  for(const id of homeIds){
+    const actor=introActors.get(id);
+    actor.position.copy(introStarts[id]); actor.rotation.set(0,Math.PI,0); actor.scale.setScalar(.78);
+    const display=homeScreens.get(id);
+    display.material.emissive.setHex(0x160a25); display.material.emissiveIntensity=.55;
+    const vortex=homeVortices.get(id);
+    vortex.outer.material.opacity=0; vortex.inner.material.opacity=0;
+    vortex.group.scale.setScalar(1); vortex.group.rotation.z=0; vortex.coreGlow.intensity=0;
+  }
+  camera.position.set(-8.2,1.85,5.1); camera.lookAt(-8.2,1.15,-1.1);
   yaw=0; pitch=0; cinematicFade.style.opacity='0';
-  caption('Cletus turns to Maddie and Scott. The three friends speak together beside the computer.');
-  objective.textContent='THE INVITATION';
+  caption('At home, each of them sits down at their own computer. None of them knows the others are seeing the same thing.');
+  objective.textContent='A STRANGE INVITATION';
 }
 function placeArrival(){
-  introGroup.visible=false; room.visible=false; portal.visible=false; particles.visible=false;
+  homeWorld.visible=false; introGroup.visible=false; room.visible=false; portal.visible=false; particles.visible=false;
   forestWorld.visible=true; scene.background=new THREE.Color(0x080a48); scene.fog=new THREE.Fog(0x080a48,9,34);
   const arrival = new THREE.Group(); forestWorld.add(arrival);
   for(const id of ['cletus','maddie','scott']){
@@ -475,52 +527,87 @@ function updateCinematic(dt){
   if(!cinematic)return;
   cinematicTime+=dt;
   const t=cinematicTime;
-  if(cinematicPhase==='conversation'){
-    const target=new THREE.Vector3(-2.2,1.9,2.9);
-    camera.position.lerp(target,Math.min(1,dt*1.4));
-    camera.lookAt(0,1.05,-1.15);
-    // Small head turns make the trio visibly acknowledge one another.
-    introActors.get('cletus').rotation.y=Math.PI+Math.sin(t*1.5)*.22;
-    introActors.get('maddie').rotation.y=Math.PI-.32+Math.sin(t*1.2)*.1;
-    introActors.get('scott').rotation.y=Math.PI+.32+Math.sin(t*1.1)*.1;
-    if(t>4.2){cinematicPhase='awakening';cinematicTime=0;caption('The computer flickers. A strange light spills across the room.');}
-  } else if(cinematicPhase==='awakening'){
-    camera.position.lerp(new THREE.Vector3(.85,2.0,3.35),Math.min(1,dt*1.2));
-    camera.lookAt(0,1.2,-2.7);
-    screen.material.emissive.setHex(t<1.3?0x301050:0x8b25ff);
-    screen.material.emissiveIntensity=1.2+Math.sin(t*13)*1.4;
-    glow.intensity=10+Math.max(0,t-1)*15;
-    ring.scale.setScalar(1+Math.max(0,t-1)*.45);
-    if(t>3.0){cinematicPhase='pull';cinematicTime=0;caption('The pull catches all three. They are drawn toward the screen.');}
-  } else if(cinematicPhase==='pull'){
-    const progress=Math.min(1,t/3.2);
-    for(const [id,actor] of introActors){
-      const start=introStarts[id];
-      actor.position.set(
-        THREE.MathUtils.lerp(start.x,0,progress),
-        THREE.MathUtils.lerp(start.y,1.55,progress)+Math.sin(progress*Math.PI)*.42,
-        THREE.MathUtils.lerp(start.z,-3.18,progress)
-      );
-      actor.rotation.z=Math.sin(progress*Math.PI*2+(id==='maddie'?1:id==='scott'?2:0))*.24;
-      actor.rotation.y=Math.PI+progress*.7;
-      actor.scale.setScalar(.78*(1-progress*.55));
+  if(cinematicPhase==='homeCuts'){
+    const shot=Math.min(2,Math.floor(t/2.35));
+    const id=homeIds[shot], homeX=introStarts[id].x;
+    const target=new THREE.Vector3(homeX,1.82,5.05);
+    camera.position.lerp(target,Math.min(1,dt*2.2));
+    camera.lookAt(homeX,1.2,-1.2);
+    const actor=introActors.get(id);
+    actor.rotation.y=Math.PI+Math.sin(t*1.4)*.035;
+    if(t>7.05){
+      cinematicPhase='signal'; cinematicTime=0;
+      camera.position.set(0,7.2,20.5); camera.lookAt(0,1.1,-1.1);
+      caption('One by one, the monitors wake. A message appears on every screen: THREE PLAYERS REQUIRED.');
+      objective.textContent='THREE PLAYERS REQUIRED';
+    }else if(t>4.7&&t<4.85){
+      caption('Across town, Scott sees the exact same message.');
+    }else if(t>2.35&&t<2.5){
+      caption('Maddie’s screen flickers. The room falls silent.');
     }
-    camera.position.lerp(new THREE.Vector3(.25,2.0,1.2),Math.min(1,dt*1.6));
-    camera.lookAt(0,1.45,-2.6);
-    glow.intensity=25+progress*35;
-    ring.scale.setScalar(2.1+progress*2.2);
-    cinematicFade.style.opacity=String(Math.max(0,(progress-.72)/.28));
-    if(progress>=1){cinematicPhase='arrival';cinematicTime=0;placeArrival();cinematicFade.style.opacity='1';}
-  } else if(cinematicPhase==='arrival'){
-    cinematicFade.style.opacity=String(Math.max(0,1-t/1.2));
-    camera.position.lerp(new THREE.Vector3(0,2.0,5.2),Math.min(1,dt*.8));
-    camera.lookAt(0,1.0,-2.0);
-    if(t>1.5){
+  }else if(cinematicPhase==='signal'){
+    const pulse=.5+.5*Math.sin(t*5.2);
+    for(const id of homeIds){
+      const display=homeScreens.get(id);
+      display.material.emissive.setHex(pulse>.68?0x9e38ff:0x2b1554);
+      display.material.emissiveIntensity=.8+pulse*3.2;
+      const vortex=homeVortices.get(id);
+      vortex.outer.material.opacity=.25+pulse*.55;
+      vortex.inner.material.opacity=.18+pulse*.62;
+      vortex.group.rotation.z+=dt*(pulse>.5?2.6:-1.8);
+      vortex.group.scale.setScalar(.8+pulse*.34);
+      vortex.coreGlow.intensity=4+pulse*22;
+      homeLights.get(id).deskLamp.intensity=1.4+pulse*2.4;
+    }
+    // Slow, irregular light surges create a supernatural electrical failure.
+    const surge=Math.max(0,Math.sin(t*8.5))**10;
+    lamp.intensity=12+surge*34;
+    glow.intensity=surge*18;
+    if(t>3.2){
+      cinematicPhase='pull'; cinematicTime=0;
+      caption('The screens turn into spinning gateways. Something reaches out and pulls them toward the light.');
+      camera.position.set(0,6.5,18); camera.lookAt(0,1.1,-1.3);
+    }
+  }else if(cinematicPhase==='pull'){
+    const progress=Math.min(1,t/3.9);
+    const eased=progress*progress*(3-2*progress);
+    for(const id of homeIds){
+      const actor=introActors.get(id), startPos=introStarts[id], vortex=homeVortices.get(id);
+      const targetX=startPos.x+.35;
+      actor.position.set(
+        THREE.MathUtils.lerp(startPos.x,targetX,eased),
+        THREE.MathUtils.lerp(0,1.58,eased)+Math.sin(progress*Math.PI)*.36,
+        THREE.MathUtils.lerp(startPos.z,-1.78,eased)
+      );
+      actor.rotation.y=Math.PI+progress*Math.PI*3.2;
+      actor.rotation.z=Math.sin(progress*Math.PI*4+(id==='maddie'?1:id==='scott'?2:0))*(.18+progress*.3);
+      actor.rotation.x=Math.sin(progress*Math.PI*3)*.16;
+      actor.scale.setScalar(.78*(1-eased*.9));
+      vortex.group.rotation.z+=dt*(8+progress*16);
+      vortex.group.scale.setScalar(1.15+progress*2.7);
+      vortex.outer.material.opacity=.8;
+      vortex.inner.material.opacity=.9;
+      vortex.coreGlow.intensity=24+progress*50;
+      homeScreens.get(id).material.emissiveIntensity=3.5+Math.sin(t*18)*1.2;
+    }
+    const shake=(1-progress)*.045;
+    camera.position.set(Math.sin(t*27)*shake,6.2+Math.sin(t*19)*shake,18-progress*2.5);
+    camera.lookAt(0,1.25,-1.4);
+    const flash=Math.max(0,Math.sin(t*13))**14;
+    cinematicFade.style.opacity=String(Math.min(.94,Math.max(0,(progress-.68)/.32)*.82+flash*.18));
+    if(progress>=1){
+      cinematicPhase='arrival'; cinematicTime=0; placeArrival(); cinematicFade.style.opacity='1';
+    }
+  }else if(cinematicPhase==='arrival'){
+    cinematicFade.style.opacity=String(Math.max(0,1-t/1.25));
+    camera.position.lerp(new THREE.Vector3(0,2.25,5.8),Math.min(1,dt*.85));
+    camera.lookAt(0,1.05,-1.5);
+    if(t>1.55){
       cinematic=false; cinematicPhase='off'; cinematicFade.style.opacity='0';
       started=true; inForest=true; portalReady=false; activated=true;
-      caption('The three stand together in Asteria. Your adventure begins.');
-      objective.textContent='OBJECTIVE: Explore Asteria together';
-      setTimeout(()=>cinematicCaption.classList.add('hidden'),4200);
+      caption('The three strangers land together in Asteria. Their separate worlds are gone.');
+      objective.textContent='OBJECTIVE: Find a way through Asteria';
+      setTimeout(()=>cinematicCaption.classList.add('hidden'),4800);
     }
   }
 }
