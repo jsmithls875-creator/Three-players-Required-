@@ -403,7 +403,16 @@ for (const character of CHARACTERS) {
   figure.visible = character.id === 'cletus';
   castStage.add(figure);
   characterFigures.set(character.id, figure);
-  characterMotion.set(character.id,{baseY:figure.position.y,phase:Math.random()*Math.PI*2,nextBlink:Math.random()*3+2,blink:0});
+  characterMotion.set(character.id,{
+    baseY:figure.position.y,
+    phase:Math.random()*Math.PI*2,
+    nextBlink:2.5+Math.random()*3.5,
+    blinkPhase:'idle',
+    blinkElapsed:0,
+    blinkWeight:0,
+    blinksRemaining:0,
+    breathParts:(figure.userData.breathParts||[]).map(part=>({part,baseScaleY:part.scale.y}))
+  });
 }
 
 
@@ -645,25 +654,55 @@ function animate(){
   updateCinematic(dt);
   update(dt,t);
   for (const mixer of characterMixers) mixer.update(dt);
-  // Subtle idle breathing, weight shifts and occasional blinks make the cast feel present.
+  // Natural idle motion: gentle chest breathing and smooth single/double blinks.
   for(const [id,figure] of characterFigures){
     const motion=characterMotion.get(id);
     const active=castStage.visible&&figure.visible;
     if(active){
+      const breathWave=Math.sin(t*1.6+motion.phase);
       figure.position.y=motion.baseY+Math.sin(t*1.45+motion.phase)*.018;
       figure.rotation.y=Math.sin(t*.72+motion.phase)*.045;
       figure.rotation.z=Math.sin(t*.95+motion.phase)*.008;
-      if(motion.blink<=0&&t>motion.nextBlink){
-        motion.blink=.16;
-        motion.nextBlink=t+2.8+Math.random()*3.5;
+      for(const item of motion.breathParts){
+        item.part.scale.y=item.baseScaleY*(1+breathWave*.006);
       }
-      if(motion.blink>0)motion.blink=Math.max(0,motion.blink-dt);
-      const blinkScale=motion.blink>0?Math.max(.08,Math.abs(motion.blink-.08)/.08):1;
-      for(const eye of (figure.userData.blinkParts||[]))eye.scale.y=.82*.55+(.82*.45)*blinkScale;
-    } else {
+
+      if(motion.blinkPhase==='idle'&&t>=motion.nextBlink){
+        motion.blinksRemaining=Math.random()<.15?2:1;
+        motion.blinkPhase='closing';
+        motion.blinkElapsed=0;
+      }
+      if(motion.blinkPhase==='closing'){
+        motion.blinkElapsed+=dt;
+        const p=THREE.MathUtils.clamp(motion.blinkElapsed/(.14*.45),0,1);
+        motion.blinkWeight=p*p*(3-2*p);
+        if(p>=1){motion.blinkPhase='opening';motion.blinkElapsed=0;}
+      }else if(motion.blinkPhase==='opening'){
+        motion.blinkElapsed+=dt;
+        const p=THREE.MathUtils.clamp(motion.blinkElapsed/(.14*.55),0,1);
+        const eased=p*p*(3-2*p);
+        motion.blinkWeight=1-eased;
+        if(p>=1){
+          motion.blinkWeight=0;
+          motion.blinksRemaining--;
+          if(motion.blinksRemaining>0){motion.blinkPhase='pause';motion.blinkElapsed=0;}
+          else {motion.blinkPhase='idle';motion.nextBlink=t+2.5+Math.random()*3.5;}
+        }
+      }else if(motion.blinkPhase==='pause'){
+        motion.blinkElapsed+=dt;
+        if(motion.blinkElapsed>=.06){motion.blinkPhase='closing';motion.blinkElapsed=0;}
+      }
+      for(const eye of (figure.userData.blinkParts||[])){
+        const openScaleY=eye.userData.openScaleY??.82;
+        eye.scale.y=openScaleY*(1-motion.blinkWeight*.96);
+      }
+    }else{
       figure.position.y=motion.baseY;
       figure.rotation.set(0,0,0);
-      for(const eye of (figure.userData.blinkParts||[]))eye.scale.y=.82;
+      motion.blinkPhase='idle';
+      motion.blinkWeight=0;
+      for(const item of motion.breathParts)item.part.scale.y=item.baseScaleY;
+      for(const eye of (figure.userData.blinkParts||[]))eye.scale.y=eye.userData.openScaleY??.82;
     }
   }
   composer.render();
