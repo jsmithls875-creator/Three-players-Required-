@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // Pip is intentionally a non-human, dessert-inspired cat wizard/guardian.
 export const CHARACTERS = [
   { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x17151a, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
-  { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0x75452e, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
+  { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0xd8bd83, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
   { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x493a30, outfit: 0x557c68, pants: 0x303e3a, style: 'swept' },
   { id: 'pip', name: 'Pip', role: 'Dessert cat wizard · Guardian healer', note: 'A sweet little feline spellcaster with a healing glow', skin: 0xf0c7a4, hair: 0x8b5cba, outfit: 0x70439a, pants: 0x39244f, style: 'cat' }
 ];
@@ -61,6 +61,35 @@ function makeHuman(character) {
   } else {
     mesh(group, new THREE.SphereGeometry(.13,18,12), hair, [0,1.79,.1], [1.2,.55,.8]);
   }
+  // Maddie's signature accessories and makeup, based on the author's description.
+  if (character.id === 'maddie') {
+    const glasses = mat(0x302633, .35, .25);
+    const pinkHeadphones = mat(0xf18fbd, .42, .08);
+    const makeup = mat(0xb85d83, .45);
+    // Round glasses frames, bridge, and short temples.
+    for (const side of [-1, 1]) {
+      const lens = mesh(group, new THREE.TorusGeometry(.064,.008,8,32), glasses, [side*.078,1.705,.216]);
+      lens.scale.set(1,1,1);
+      limb(group,[side*.14,1.705,.205],[side*.25,1.72,.02],.008,.006,glasses);
+      // Subtle eyeshadow and lipstick make the makeup visible without exaggeration.
+      mesh(group,new THREE.SphereGeometry(.044,16,10),makeup,[side*.078,1.748,.18],[1,.24,.25]);
+    }
+    limb(group,[-.014,1.705,.22],[.014,1.705,.22],.008,.008,glasses);
+    mesh(group,new THREE.SphereGeometry(.032,16,10),makeup,[0,1.565,.19],[1.4,.55,.45]);
+    // Pink over-ear headphones: padded ear cups and an arched headband.
+    for (const side of [-1,1]) {
+      mesh(group,new THREE.CylinderGeometry(.052,.052,.045,24),pinkHeadphones,[side*.235,1.69,.005],[1,1,1]);
+      mesh(group,new THREE.SphereGeometry(.057,20,16),pinkHeadphones,[side*.235,1.69,.005],[.72,1,1]);
+    }
+    const bandCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.235,1.7,.005),
+      new THREE.Vector3(-.22,1.88,.005),
+      new THREE.Vector3(0,1.96,.005),
+      new THREE.Vector3(.22,1.88,.005),
+      new THREE.Vector3(.235,1.7,.005)
+    ]);
+    mesh(group,new THREE.TubeGeometry(bandCurve,32,.025,10,false),pinkHeadphones,[0,0,0]);
+  }
   // Arms with elbows and hands.
   for (const side of [-1,1]) {
     limb(group,[side*.22,1.25,0],[side*.34,.91,.015],.075,.06,shirt);
@@ -75,6 +104,7 @@ function makeHuman(character) {
   mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
   // Cletus is tall and thin, with dark hair, per the author's description.
   if (character.id === 'cletus') group.scale.set(.84, 1.13, .84);
+  if (character.id === 'maddie') group.scale.set(.88, 1.02, .88);
   return group;
 }
 function makePip() {
