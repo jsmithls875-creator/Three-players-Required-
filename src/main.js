@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -334,8 +336,69 @@ const pedestalTop = new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.035,48), 
 pedestalTop.position.set(0,.18,-1.45); castStage.add(pedestalTop);
 const characterFigures = new Map();
 const characterMotion = new Map();
-for (const character of CHARACTERS) {
+
+// Optional authored GLB models replace procedural stand-ins when assets exist.
+const characterLoader = new GLTFLoader();
+const characterInstances = new Map();
+const characterMixers = [];
+const characterAssets = new Map();
+
+function installCharacterModel(character, fallback, gltf) {
+  const parent = fallback.parent;
+  if (!parent) return;
+  const model = cloneSkeleton(gltf.scene);
+  model.position.copy(fallback.position);
+  model.quaternion.copy(fallback.quaternion);
+  model.scale.copy(fallback.scale);
+  model.visible = fallback.visible;
+  model.name = `glb-${character.id}`;
+  model.traverse(node => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+  parent.add(model);
+  parent.remove(fallback);
+
+  const mixer = new THREE.AnimationMixer(model);
+  characterMixers.push(mixer);
+  const clips = gltf.animations || [];
+  const idle = clips.find(clip => /idle|stand|breath/i.test(clip.name)) || clips[0];
+  if (idle) mixer.clipAction(idle).play();
+
+  const instances = characterInstances.get(character.id) || [];
+  const index = instances.indexOf(fallback);
+  if (index >= 0) instances[index] = model;
+  if (characterFigures.get(character.id) === fallback) characterFigures.set(character.id, model);
+  if (introActors.get(character.id) === fallback) introActors.set(character.id, model);
+  if (forestArrivalActors.get(character.id) === fallback) forestArrivalActors.set(character.id, model);
+}
+
+function createCharacterInstance(character) {
   const figure = createCharacterFigure(character);
+  if (!characterInstances.has(character.id)) characterInstances.set(character.id, []);
+  characterInstances.get(character.id).push(figure);
+  const asset = characterAssets.get(character.id);
+  if (asset?.gltf) installCharacterModel(character, figure, asset.gltf);
+  return figure;
+}
+
+function loadCharacterAsset(character) {
+  if (characterAssets.has(character.id)) return;
+  characterAssets.set(character.id, { loading: true, gltf: null });
+  characterLoader.load(`./models/${character.id}.glb`, gltf => {
+    characterAssets.set(character.id, { loading: false, gltf });
+    for (const fallback of [...(characterInstances.get(character.id) || [])]) {
+      if (fallback.parent) installCharacterModel(character, fallback, gltf);
+    }
+  }, undefined, error => {
+    characterAssets.set(character.id, { loading: false, gltf: null, failed: true });
+    console.info(`Using the built-in ${character.name} model until public/models/${character.id}.glb is added.`, error?.message || '');
+  });
+}
+for (const character of CHARACTERS) {
+  const figure = createCharacterInstance(character);
   figure.position.set(0,.2,-1.45);
   figure.visible = character.id === 'cletus';
   castStage.add(figure);
@@ -355,7 +418,7 @@ const introStarts = {
 };
 for (const id of ['cletus','maddie','scott']) {
   const character = CHARACTERS.find(item=>item.id===id);
-  const actor = createCharacterFigure(character);
+  const actor = createCharacterInstance(character);
   actor.position.copy(introStarts[id]);
   actor.rotation.y = Math.PI;
   actor.scale.multiplyScalar(.78);
@@ -388,10 +451,12 @@ function placeArrival(){
   forestWorld.visible=true; scene.background=new THREE.Color(0x080a48); scene.fog=new THREE.Fog(0x080a48,9,34);
   const arrival = new THREE.Group(); forestWorld.add(arrival);
   for(const id of ['cletus','maddie','scott']){
-    const actor=createCharacterFigure(CHARACTERS.find(item=>item.id===id));
+    const actor=createCharacterInstance(CHARACTERS.find(item=>item.id===id));
     actor.position.set(id==='cletus'?-0.85:id==='maddie'?0:0.85,0,1.0+(id==='maddie'?.25:0));
     actor.rotation.y=Math.PI;
     arrival.add(actor); forestArrivalActors.set(id,actor);
+    const asset=characterAssets.get(id);
+    if(asset?.gltf) installCharacterModel(CHARACTERS.find(item=>item.id===id),actor,asset.gltf);
   }
   camera.position.set(0,2.25,5.8); camera.lookAt(0,1.1,-1.5);
   caption('Together, they emerge into Asteria.');
@@ -551,6 +616,8 @@ document.querySelector('#backToTitle').addEventListener('click',returnToTitle);
 document.querySelector('#enterStoryFromCast').addEventListener('click',enterStory);
 document.querySelectorAll('.character-choice').forEach(button=>button.addEventListener('click',()=>chooseCharacter(button.dataset.character)));
 chooseCharacter(selectedCharacter.id);
+// Load authored models when available; procedural figures remain as fallbacks.
+for (const character of CHARACTERS.filter(item => item.id !== 'pip')) loadCharacterAsset(character);
 
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();});
@@ -577,6 +644,7 @@ function animate(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   updateCinematic(dt);
   update(dt,t);
+  for (const mixer of characterMixers) mixer.update(dt);
   // Subtle idle breathing, weight shifts and occasional blinks make the cast feel present.
   for(const [id,figure] of characterFigures){
     const motion=characterMotion.get(id);
