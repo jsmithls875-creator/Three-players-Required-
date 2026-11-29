@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // Pip is intentionally a non-human, dessert-inspired cat wizard/guardian.
 export const CHARACTERS = [
   { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x17151a, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
-  { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0xd8bd83, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
+  { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Stylized 3D heroine with a dark bob, blue eyes and a violet jacket', skin: 0xe0ad8c, hair: 0x17131a, outfit: 0x30205f, pants: 0x28223d, eye: 0x72b9ed, style: 'bob' },
   { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x17151a, outfit: 0x343b50, pants: 0x252b39, style: 'swept' },
   { id: 'pip', name: 'Pip', role: 'Dessert cat wizard · Guardian healer', note: 'A sweet little feline spellcaster with a healing glow', skin: 0xf0c7a4, hair: 0x8b5cba, outfit: 0x70439a, pants: 0x39244f, style: 'cat' }
 ];
@@ -34,7 +34,7 @@ function makeHuman(character) {
   const group = new THREE.Group();
   group.userData.blinkParts = [];
   const skin = mat(character.skin, .9), hair = mat(character.hair, .82), shirt = mat(character.outfit, .88), trousers = mat(character.pants, .9), shoes = mat(0x24232a, .62);
-  const eyeWhite = mat(0xe9e4df, .48), iris = mat(0x514039, .4), pupil = mat(0x17131a, .28), feature = mat(0x80594c);
+  const eyeWhite = mat(0xf8f4ef, .32), iris = mat(character.eye || 0x514039, .28), pupil = mat(0x10121a, .2), feature = mat(0x80594c);
   const seam = mat(0xffffff, .92);
   const add = (geometry, material, position, scale) => mesh(group, geometry, material, position, scale);
   const smoothLimb = (a,b,r1,r2,material) => {
@@ -54,23 +54,44 @@ function makeHuman(character) {
   torso.position.set(0,1.03,0); torso.castShadow=true; torso.receiveShadow=true; group.add(torso);
   // Neck and softly shaped head, with ears and a subtle jaw.
   add(new THREE.CylinderGeometry(.065,.075,.16,24),skin,[0,1.49,0]);
-  add(new THREE.SphereGeometry(.174,40,32),skin,[0,1.69,0],[.91,1.12,.88]);
+  add(new THREE.SphereGeometry(.174,48,40),skin,[0,1.69,0],[.91,1.12,.88]);
+  // Soft cheek volume and a gentle chin create the polished, animated-film face shape.
+  add(new THREE.SphereGeometry(.073,28,20),skin,[-.105,1.635,.09],[1,.62,.42]);
+  add(new THREE.SphereGeometry(.073,28,20),skin,[.105,1.635,.09],[1,.62,.42]);
   add(new THREE.SphereGeometry(.125,28,20),skin,[0,1.605,.015],[.9,.62,.82]);
   for (const side of [-1,1]) {
     add(new THREE.SphereGeometry(.038,20,16),skin,[side*.166,1.68,0],[.72,1,.72]);
-    const eyePart=add(new THREE.SphereGeometry(.025,20,16),eyeWhite,[side*.064,1.704,.148],[1,.82,.48]);
+    const eyePart=add(new THREE.SphereGeometry(.039,32,24),eyeWhite,[side*.064,1.704,.148],[1.12,.82,.5]);
     group.userData.blinkParts.push(eyePart);
-    add(new THREE.SphereGeometry(.013,16,12),iris,[side*.064,1.704,.161],[1,1,.55]);
-    add(new THREE.SphereGeometry(.0065,12,10),pupil,[side*.064,1.704,.169]);
-    add(new THREE.SphereGeometry(.004,8,8),seam,[side*.059,1.712,.173]);
+    add(new THREE.SphereGeometry(.025,28,20),iris,[side*.064,1.704,.164],[1,1,.56]);
+    add(new THREE.SphereGeometry(.012,20,16),pupil,[side*.064,1.704,.176]);
+    add(new THREE.SphereGeometry(.006,12,10),seam,[side*.055,1.718,.181]);
     const brow=add(new THREE.CapsuleGeometry(.008,.047,3,8),hair,[side*.064,1.75,.148]);
     brow.rotation.z=side*.1;
   }
-  add(new THREE.SphereGeometry(.026,16,12),skin,[0,1.655,.158],[.7,.85,.8]);
-  add(new THREE.SphereGeometry(.018,16,12),feature,[0,1.565,.145],[1.3,.42,.5]);
+  add(new THREE.SphereGeometry(.031,24,18),skin,[0,1.655,.16],[.72,.9,.76]);
+  add(new THREE.SphereGeometry(.023,20,14),feature,[0,1.565,.15],[1.45,.48,.5]);
+  // Subtle sculpted lips and a tiny lower-lip highlight.
+  add(new THREE.SphereGeometry(.031,20,14),mat(0xb96f70,.48),[0,1.535,.151],[1.25,.42,.34]);
+  add(new THREE.SphereGeometry(.018,16,12),mat(0xd58b89,.42),[0,1.523,.153],[1.1,.3,.28]);
   // Hairline and layered locks create a less toy-like silhouette.
   add(new THREE.SphereGeometry(.179,32,20,0,Math.PI*2,0,Math.PI*.53),hair,[0,1.79,-.012],[1.02,.92,.98]);
-  if (character.style === 'long') {
+  if (character.style === 'bob') {
+    // Layered chin-length bob with side-swept fringe, matching the supplied stylized reference.
+    add(new THREE.SphereGeometry(.188,40,28),hair,[0,1.765,-.018],[1.08,1.02,1.04]);
+    const fringe=add(new THREE.SphereGeometry(.145,32,22),hair,[-.055,1.815,.095],[1.34,.48,.86]);
+    fringe.rotation.z=.22;
+    for(const side of [-1,1]) {
+      const lock=add(new THREE.CapsuleGeometry(.052,.31,10,20),hair,[side*.157,1.56,.005],[1,.98,.9]);
+      lock.rotation.z=side*.08;
+      add(new THREE.ConeGeometry(.045,.15,16),hair,[side*.16,1.39,.025]);
+    }
+    // Fine curved fringe strands add definition without a plastic helmet silhouette.
+    for(let i=0;i<5;i++) {
+      const strand=add(new THREE.CapsuleGeometry(.009,.11,5,10),hair,[-.11+i*.045,1.79,.145]);
+      strand.rotation.z=-.32+i*.11;
+    }
+  } else if (character.style === 'long') {
     for(const side of [-1,1]) {
       const lock=add(new THREE.CapsuleGeometry(.052,.42,8,16),hair,[side*.145,1.48,-.035],[1,1,.92]);
       lock.rotation.z=side*-.035;
@@ -125,17 +146,19 @@ function makeHuman(character) {
     add(new THREE.CapsuleGeometry(.027,.17,6,12),trim,[.075,1.19,.15]).rotation.z=-.12;
   }
   if (character.id === 'maddie') {
-    const glasses=mat(0x302633,.38,.18), pinkHeadphones=mat(0xe58bb6,.48), makeup=mat(0xb8758a,.58);
-    for(const side of [-1,1]){
-      add(new THREE.TorusGeometry(.057,.006,8,36),glasses,[side*.064,1.704,.17]);
-      smoothLimb([side*.12,1.704,.16],[side*.22,1.70,.015],.005,.004,glasses);
-      add(new THREE.SphereGeometry(.04,16,10),makeup,[side*.064,1.738,.145],[1,.2,.2]);
-      add(new THREE.SphereGeometry(.049,24,18),pinkHeadphones,[side*.2,1.68,0],[.72,1,1]);
+    // Violet tailored lapels and an ornate silver choker echo the visual reference.
+    const violet=mat(0x24164f,.62), silver=mat(0xc8cbd8,.28,.72), emblem=mat(0xd9dbe5,.3,.65);
+    for(const side of [-1,1]) {
+      const lapel=add(new THREE.BufferGeometry(),violet,[0,0,0]);
+      const vertices=new Float32Array([side*.075,1.39,.205,side*.22,1.31,.12,side*.145,1.12,.205]);
+      lapel.geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
+      lapel.geometry.setIndex([0,1,2]); lapel.geometry.computeVertexNormals();
+      lapel.material.side=THREE.DoubleSide;
     }
-    smoothLimb([-.012,1.704,.17],[.012,1.704,.17],.006,.006,glasses);
-    add(new THREE.SphereGeometry(.026,16,10),makeup,[0,1.565,.15],[1.3,.5,.4]);
-    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.2,1.69,0),new THREE.Vector3(-.18,1.86,0),new THREE.Vector3(0,1.93,0),new THREE.Vector3(.18,1.86,0),new THREE.Vector3(.2,1.69,0)]);
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.02,12,false),pinkHeadphones));
+    const choker=add(new THREE.TorusGeometry(.083,.012,10,36),silver,[0,1.445,.025]);
+    choker.rotation.x=Math.PI/2;
+    add(new THREE.CircleGeometry(.047,32),silver,[0,1.435,.105]);
+    add(new THREE.ShapeGeometry((()=>{const s=new THREE.Shape();s.moveTo(0,1.46);s.quadraticCurveTo(-.035,1.43,0,1.405);s.quadraticCurveTo(.035,1.43,0,1.46);return s;})()),emblem,[0,0,.112]);
   }
   // Individual stature: Cletus tallest, Scott in the middle, Maddie slightly shorter.
   if (character.id === 'cletus') group.scale.set(.86,1.12,.86);
