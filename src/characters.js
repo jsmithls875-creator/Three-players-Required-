@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const CHARACTERS = [
   { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x17151a, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
   { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0xd8bd83, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
-  { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x17151a, outfit: 0x242632, pants: 0x171a24, style: 'swept' },
+  { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x17151a, outfit: 0x343b50, pants: 0x252b39, style: 'swept' },
   { id: 'pip', name: 'Pip', role: 'Dessert cat wizard · Guardian healer', note: 'A sweet little feline spellcaster with a healing glow', skin: 0xf0c7a4, hair: 0x8b5cba, outfit: 0x70439a, pants: 0x39244f, style: 'cat' }
 ];
 
@@ -115,13 +115,16 @@ function makeHuman(character) {
     limb(group,[side*.13,.42,.015],[side*.14,.12,.035],.08,.065,trousers);
     mesh(group,new THREE.SphereGeometry(.09,16,12),shoes,[side*.14,.085,.11],[1,.55,1.55]);
   }
-  // Refined collar and tailored jacket lapels for Scott's dressier look.
+  // Cozy, fashionable knitwear details for Scott's polished casual look.
   if (character.id === 'scott') {
-    const trim = mat(0xb8a783,.48,.12);
-    mesh(group,new THREE.TorusGeometry(.105,.018,8,24),trim,[0,1.34,.015],[1,.7,1]);
-    mesh(group,new THREE.BoxGeometry(.075,.28,.025),trim,[-.055,1.18,.22],[1,1,1]).rotation.z=-.22;
-    mesh(group,new THREE.BoxGeometry(.075,.28,.025),trim,[.055,1.18,.22],[1,1,1]).rotation.z=.22;
-    mesh(group,new THREE.SphereGeometry(.018,12,10),trim,[0,1.12,.245]);
+    const trim = mat(0xb8a783,.72);
+    const knit = mat(0x59647b,.92);
+    mesh(group,new THREE.TorusGeometry(.105,.022,8,24),knit,[0,1.34,.015],[1,.7,1]);
+    // Soft scarf draped over the sweater, with a short hanging end.
+    mesh(group,new THREE.TorusGeometry(.13,.035,10,28,Math.PI*1.65),trim,[0,1.34,.08],[1,.8,1]);
+    mesh(group,new THREE.CapsuleGeometry(.035,.2,5,10),trim,[.09,1.18,.18],[1,1,1]).rotation.z=-.12;
+    // Subtle sweater cuffs and hem give the outfit a layered, comfortable finish.
+    mesh(group,new THREE.TorusGeometry(.205,.018,8,28),knit,[0,.82,0],[1,.55,.8]);
   } else {
     mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
   }
