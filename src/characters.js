@@ -32,6 +32,7 @@ function limb(group, a, b, radiusA, radiusB, material) {
 }
 function makeHuman(character) {
   const group = new THREE.Group();
+  group.userData.blinkParts = [];
   const skin = mat(character.skin, .88), hair = mat(character.hair), shirt = mat(character.outfit), trousers = mat(character.pants), shoes = mat(0x24232a, .55);
   const eyeWhite = mat(0xf2e9df, .38), iris = mat(0x4b352c, .35), pupil = mat(0x17131a, .2), feature = mat(0x704b40);
   // Natural human proportions: head, neck, shoulders, torso, articulated limbs.
@@ -41,7 +42,8 @@ function makeHuman(character) {
   // Ears, nose, eyes and brows make the face read as human rather than a blank mannequin.
   for (const side of [-1,1]) {
     mesh(group, new THREE.SphereGeometry(.052,16,12), skin, [side*.205,1.68,0], [.7,1, .7]);
-    mesh(group, new THREE.SphereGeometry(.038,16,12), eyeWhite, [side*.078,1.705,.174], [1,.82,.55]);
+    const eyePart=mesh(group, new THREE.SphereGeometry(.038,16,12), eyeWhite, [side*.078,1.705,.174], [1,.82,.55]);
+    group.userData.blinkParts.push(eyePart);
     mesh(group, new THREE.SphereGeometry(.019,12,10), iris, [side*.078,1.704,.196]);
     mesh(group, new THREE.SphereGeometry(.009,10,8), pupil, [side*.078,1.704,.211]);
     const brow = mesh(group, new THREE.CapsuleGeometry(.012,.065,3,8), hair, [side*.078,1.77,.177]);
@@ -146,7 +148,8 @@ function makePip() {
     const ear=mesh(group,new THREE.ConeGeometry(.15,.48,20),fur,[side*.205,1.52,-.005]);
     ear.rotation.z=side*-.2;
     mesh(group,new THREE.ConeGeometry(.082,.34,16),pink,[side*.205,1.54,.045]);
-    mesh(group,new THREE.SphereGeometry(.035,12,10),eye,[side*.12,1.22,.275],[1,.8,.5]);
+    const eyePart=mesh(group,new THREE.SphereGeometry(.035,12,10),eye,[side*.12,1.22,.275],[1,.8,.5]);
+    group.userData.blinkParts.push(eyePart);
     mesh(group,new THREE.SphereGeometry(.023,12,10),mat(0xfff4dc,.3),[side*.12,1.22,.294]);
     // Short arms hang naturally at Pip's sides like a tiny upright person.
     limb(group,[side*.2,.96,.02],[side*.34,.72,.12],.075,.06,fur);
