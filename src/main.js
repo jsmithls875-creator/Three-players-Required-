@@ -490,10 +490,57 @@ const homeScreens = new Map();
 const homeVortices = new Map();
 const homeLights = new Map();
 const homeIds = ['cletus','maddie','scott'];
+
+const discordOverlay=document.createElement('div');
+discordOverlay.id='discordScene';
+discordOverlay.style.cssText='position:fixed;z-index:55;left:50%;bottom:17%;transform:translateX(-50%);width:min(620px,calc(100% - 28px));padding:16px 18px;background:linear-gradient(145deg,rgba(26,28,42,.97),rgba(13,15,27,.97));border:1px solid rgba(133,151,208,.65);border-radius:10px;box-shadow:0 18px 65px #000b;color:#eef0ff;font:13px/1.5 Inter,system-ui,sans-serif;display:none;backdrop-filter:blur(12px);';
+discordOverlay.innerHTML='<div style="display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid #ffffff20"><span style="font-size:18px;color:#9daeff">◉</span><div><strong style="letter-spacing:.08em">THE INVITATION</strong><div style="font-size:10px;color:#aab2d0">VOICE CHANNEL · 3 PLAYERS REQUIRED</div></div><span id="discordCount" style="margin-left:auto;color:#aab2d0;font-size:11px">1 online</span></div><div id="discordMessages" style="padding-top:10px;display:grid;gap:9px"></div>';
+document.body.appendChild(discordOverlay);
+const discordMessages=discordOverlay.querySelector('#discordMessages');
+const discordCount=discordOverlay.querySelector('#discordCount');
+function showDiscordChat(count,messages){
+  discordOverlay.style.display='block';
+  discordCount.textContent=count+' online';
+  discordMessages.replaceChildren();
+  for(const item of messages){
+    const row=document.createElement('div');
+    row.style.cssText='display:grid;grid-template-columns:30px 1fr;gap:9px;align-items:start';
+    const avatar=document.createElement('div');
+    avatar.textContent=item.name[0];
+    avatar.style.cssText='width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:'+item.color+';font-weight:700;color:white';
+    const body=document.createElement('div');
+    const name=document.createElement('strong'); name.textContent=item.name; name.style.cssText='font-size:12px;color:'+item.color+';margin-right:8px';
+    const time=document.createElement('span'); time.textContent=item.time||'now'; time.style.cssText='font-size:9px;color:#8790ad';
+    const message=document.createElement('div'); message.textContent=item.text; message.style.cssText='color:#e0e4f7;margin-top:2px';
+    body.append(name,time,message); row.append(avatar,body); discordMessages.append(row);
+  }
+}
+function hideDiscordChat(){discordOverlay.style.display='none';}
+const discordScript=[
+  {name:'Cletus',color:'#d6a879',time:'8:41 PM',text:'Anybody else getting this weird invitation on their screen?'},
+  {name:'Maddie',color:'#c49aff',time:'8:42 PM',text:'I just joined. And yes — mine says “Three Players Required.”'},
+  {name:'Cletus',color:'#d6a879',time:'8:42 PM',text:'Okay, good. I thought my computer was messing with me.'},
+  {name:'Scott',color:'#79c9ed',time:'8:43 PM',text:'Sorry, I’m late. You two seeing this too?'},
+  {name:'Maddie',color:'#c49aff',time:'8:43 PM',text:'Yep. It’s like it was waiting for all three of us.'},
+  {name:'Cletus',color:'#d6a879',time:'8:43 PM',text:'Well… we’re all here now. What happens next?'}
+];
+
 function homeBox(parent,name,size,position,materialRef,cast=true){
   const object=new THREE.Mesh(new THREE.BoxGeometry(...size),materialRef);
   object.name=name; object.position.set(...position);
   object.castShadow=cast; object.receiveShadow=true; parent.add(object); return object;
+}
+
+function actorHeadset(parent,id){
+  const bandMat=material(0x171925,.38,.18), cushionMat=material(0x090c16,.72), accentMat=material(id==='maddie'?0xb58aff:id==='scott'?0x67c9ee:0xd5a36f,.34,.25,0x34204d,.35);
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.205,1.77,-.01),new THREE.Vector3(-.19,1.99,-.015),new THREE.Vector3(0,2.075,-.02),new THREE.Vector3(.19,1.99,-.015),new THREE.Vector3(.205,1.77,-.01)]);
+  parent.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.035,10,false),bandMat));
+  for(const side of [-1,1]){
+    const cup=new THREE.Mesh(new THREE.BoxGeometry(.115,.22,.14),cushionMat);
+    cup.position.set(side*.205,1.72,.015); parent.add(cup);
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,.025),accentMat);
+    plate.position.set(side*.205,1.72,.09); parent.add(plate);
+  }
 }
 for(let i=0;i<homeIds.length;i++){
   const id=homeIds[i], x=introStarts[id].x;
@@ -526,6 +573,10 @@ for(let i=0;i<homeIds.length;i++){
   homeScreens.set(id,monitorScreen);
   homeVortices.set(id,{group:vortex,outer,inner,coreGlow,home});
   homeLights.set(id,{deskLamp,monitor:coreGlow});
+
+  // Over-ear gaming headphones: padded cups and a curved headband, worn in every home.
+  const headset=new THREE.Group(); actorHeadset(headset,id); 
+  actor.add(headset);
   const character=CHARACTERS.find(item=>item.id===id);
   const actor=createCharacterInstance(character);
   actor.position.copy(introStarts[id]);
@@ -547,7 +598,7 @@ function caption(text){cinematicCaption.textContent=text;cinematicCaption.classL
 function startCinematic(){
   start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.add('hidden');
   document.body.classList.add('playing');
-  cinematic=true; cinematicTime=0; cinematicPhase='homeCuts';
+  cinematic=true; cinematicTime=0; cinematicPhase='discord'; hideDiscordChat();
   started=false; inForest=false; room.visible=false; homeWorld.visible=true; forestWorld.visible=false;
   introGroup.visible=true; castStage.visible=false; portal.visible=false; particles.visible=false;
   for(const id of homeIds){
@@ -561,7 +612,7 @@ function startCinematic(){
   }
   camera.position.set(-8.2,1.85,5.1); camera.lookAt(-8.2,1.15,-1.1);
   yaw=0; pitch=0; cinematicFade.style.opacity='0';
-  caption('At home, each of them sits down at their own computer. None of them knows the others are seeing the same thing.');
+  caption('Cletus settles into his chair, adjusts his headphones, and opens the voice channel.');
   objective.textContent='A STRANGE INVITATION';
 }
 function placeArrival(){
@@ -584,6 +635,37 @@ function updateCinematic(dt){
   if(!cinematic)return;
   cinematicTime+=dt;
   const t=cinematicTime;
+
+  if(cinematicPhase==='discord'){
+    // Stay with Cletus first; Maddie and Scott appear in the voice channel one at a time.
+    camera.position.lerp(new THREE.Vector3(-8.2,1.9,4.65),Math.min(1,dt*2.8));
+    camera.lookAt(-8.2,1.18,-1.45);
+    const cletus=introActors.get('cletus');
+    cletus.rotation.y=Math.PI+Math.sin(t*1.15)*.025;
+    if(t<1.25){
+      showDiscordChat(1,[discordScript[0]]);
+    }else if(t<2.55){
+      showDiscordChat(2,discordScript.slice(0,2));
+      if(t<1.32) caption('A new voice joins the channel.');
+    }else if(t<4.15){
+      showDiscordChat(2,discordScript.slice(0,3));
+    }else if(t<5.35){
+      camera.position.lerp(new THREE.Vector3(0,1.9,4.65),Math.min(1,dt*2.5));
+      camera.lookAt(0,1.18,-1.45);
+      showDiscordChat(3,discordScript.slice(0,4));
+    }else if(t<7.1){
+      camera.position.lerp(new THREE.Vector3(0,2.8,7.4),Math.min(1,dt*1.8));
+      camera.lookAt(0,1.15,-1.2);
+      showDiscordChat(3,discordScript.slice(0,5));
+    }else if(t<8.8){
+      showDiscordChat(3,discordScript);
+    }else{
+      hideDiscordChat();
+      cinematicPhase='signal'; cinematicTime=0;
+      camera.position.set(0,7.2,20.5); camera.lookAt(0,1.1,-1.1);
+      caption('Then every monitor flickers at once. A message appears: THREE PLAYERS REQUIRED.');
+      objective.textContent='THREE PLAYERS REQUIRED';
+    }
   if(cinematicPhase==='homeCuts'){
     const shot=Math.min(2,Math.floor(t/2.35));
     const id=homeIds[shot], homeX=introStarts[id].x;
