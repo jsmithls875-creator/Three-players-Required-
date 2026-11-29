@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CHARACTERS, createCharacterFigure } from './characters.js';
 import './style.css';
 
 const mount = document.querySelector('#game');
@@ -49,6 +50,31 @@ const glow=new THREE.PointLight(0x9b38ff,0,3);glow.position.set(0,1.8,-3.2);scen
 const particles=new THREE.Group();scene.add(particles);
 for(let i=0;i<30;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.012+Math.random()*.018,6,6),new THREE.MeshBasicMaterial({color:i%2?0xc68aff:0x7d32c7}));p.position.set((Math.random()-.5)*1.8,1.3+Math.random()*1.5,-3.4-Math.random()*.5);p.userData.phase=Math.random()*6.28;particles.add(p);}
 
+const castStage = new THREE.Group();
+scene.add(castStage);
+castStage.visible = false;
+const stageFloor = new THREE.Mesh(new THREE.BoxGeometry(12,.2,10), material(0x171321));
+stageFloor.position.set(0,-.12,-.2); stageFloor.receiveShadow = true; castStage.add(stageFloor);
+const stageWall = new THREE.Mesh(new THREE.BoxGeometry(12,4,.2), material(0x100d1b));
+stageWall.position.set(0,2,-5.15); castStage.add(stageWall);
+const stageGlow = new THREE.PointLight(0x8d55c8,16,12,2);
+stageGlow.position.set(0,3.2,-1.8); castStage.add(stageGlow);
+const stageRim = new THREE.PointLight(0x526b9c,9,10,2);
+stageRim.position.set(-3,2.3,1); castStage.add(stageRim);
+const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(.78,.9,.28,48), material(0x30243d,.45,.35));
+pedestal.position.set(0,.02,-1.45); pedestal.castShadow=true; castStage.add(pedestal);
+const pedestalTop = new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.035,48), material(0x80619e,.3,.45,0x3d1c55,.5));
+pedestalTop.position.set(0,.18,-1.45); castStage.add(pedestalTop);
+const characterFigures = new Map();
+for (const character of CHARACTERS) {
+  const figure = createCharacterFigure(character);
+  figure.position.set(0,.2,-1.45);
+  figure.visible = character.id === 'cletus';
+  castStage.add(figure);
+  characterFigures.set(character.id, figure);
+}
+
+
 const keys=new Set(), touchMove=new Set();let yaw=0,pitch=0,started=false,locked=false,activated=false,dialogIndex=0,lookPointer=null,lastX=0,lastY=0;
 const clock=new THREE.Clock(), raycaster=new THREE.Raycaster(), interactables=[screen];
 const objective=document.querySelector('#objective'), start=document.querySelector('#start'), dialogue=document.querySelector('#dialogue'), dialogueText=document.querySelector('#dialogueText'), interactButton=document.querySelector('#interact');
@@ -56,7 +82,47 @@ const lines=['The monitor flickers. A line of text appears: THREE PLAYERS REQUIR
 function say(text){dialogueText.textContent=text;dialogue.classList.remove('hidden');}
 function nextLine(){dialogIndex++;if(dialogIndex<lines.length)say(lines[dialogIndex]);else{dialogue.classList.add('hidden');objective.textContent='OBJECTIVE: The invitation is open';}}
 document.querySelector('#continue').addEventListener('click',nextLine);
-document.querySelector('#startButton').addEventListener('click',()=>{started=true;start.classList.add('hidden');objective.textContent='OBJECTIVE: Find the computer';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();});
+
+const castPanel=document.querySelector('#castPanel');
+const characterStageLabel=document.querySelector('#characterStageLabel');
+const characterRole=document.querySelector('#characterRole');
+const characterNote=document.querySelector('#characterNote');
+let selectedCharacter=CHARACTERS[0];
+function chooseCharacter(id){
+  const character=CHARACTERS.find(item=>item.id===id);
+  if(!character)return;
+  selectedCharacter=character;
+  characterFigures.forEach((figure,key)=>figure.visible=key===id);
+  characterStageLabel.textContent=character.name.toUpperCase();
+  characterRole.textContent=character.role;
+  characterNote.textContent=character.note;
+  document.querySelectorAll('.character-choice').forEach(button=>button.classList.toggle('selected',button.dataset.character===id));
+}
+function openCharacterGallery(){
+  start.classList.add('hidden'); castPanel.classList.remove('hidden');
+  room.visible=false; portal.visible=false; particles.visible=false; castStage.visible=true;
+  camera.position.set(0,1.7,5.2); yaw=0; pitch=0; camera.rotation.set(0,0,0);
+  chooseCharacter(selectedCharacter.id);
+}
+function returnToTitle(){
+  castPanel.classList.add('hidden'); start.classList.remove('hidden');
+  castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
+  camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
+}
+function enterStory(){
+  started=true; start.classList.add('hidden'); castPanel.classList.add('hidden');
+  castStage.visible=false; room.visible=true; portal.visible=true; particles.visible=true;
+  camera.position.set(0,1.65,4.7); yaw=0; pitch=0; camera.rotation.set(0,0,0);
+  objective.textContent='OBJECTIVE: Find the computer · '+selectedCharacter.name.toUpperCase();
+  if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
+}
+document.querySelector('#startButton').addEventListener('click',enterStory);
+document.querySelector('#meetCastButton').addEventListener('click',openCharacterGallery);
+document.querySelector('#backToTitle').addEventListener('click',returnToTitle);
+document.querySelector('#enterStoryFromCast').addEventListener('click',enterStory);
+document.querySelectorAll('.character-choice').forEach(button=>button.addEventListener('click',()=>chooseCharacter(button.dataset.character)));
+chooseCharacter(selectedCharacter.id);
+
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();});
 document.addEventListener('mousemove',e=>{if(!started||!locked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.1,1.1);});
