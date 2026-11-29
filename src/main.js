@@ -464,12 +464,33 @@ const lobbyPanel=document.querySelector('#lobbyPanel');
 const lobbyStatus=document.querySelector('#lobbyStatus');
 const lobbyReady={cletus:false,maddie:false,scott:false};
 let lobbyStartQueued=false;
+let lobbyStartTimer=null;
+function resetLobby(){
+  if(lobbyStartTimer!==null){clearTimeout(lobbyStartTimer);lobbyStartTimer=null;}
+  lobbyStartQueued=false;
+  Object.keys(lobbyReady).forEach(id=>{
+    lobbyReady[id]=false;
+    const card=document.querySelector(`#lobbyCard-${id}`);
+    const button=document.querySelector(`[data-ready="${id}"]`);
+    card.classList.remove('ready');
+    button.textContent='READY UP';
+    button.disabled=false;
+  });
+  lobbyStatus.textContent='LOBBY STATUS: 0 / 3 PLAYERS READY';
+}
 function refreshLobby(){
   const count=Object.values(lobbyReady).filter(Boolean).length;
   lobbyStatus.textContent=count===3?'ALL THREE PLAYERS READY · TRANSFER INITIALIZING...':`LOBBY STATUS: ${count} / 3 PLAYERS READY`;
   if(count===3&&!lobbyStartQueued){
     lobbyStartQueued=true;
-    setTimeout(()=>startCinematic(),900);
+    lobbyStartTimer=setTimeout(()=>{
+      lobbyStartTimer=null;
+      if(!lobbyPanel.classList.contains('hidden')&&Object.values(lobbyReady).every(Boolean)){
+        startCinematic();
+      }else{
+        lobbyStartQueued=false;
+      }
+    },900);
   }
 }
 function readyPlayer(id){
@@ -483,6 +504,7 @@ function readyPlayer(id){
   refreshLobby();
 }
 function openLobby(){
+  resetLobby();
   document.body.classList.remove('playing');
   start.classList.add('hidden'); castPanel.classList.add('hidden'); lobbyPanel.classList.remove('hidden');
   room.visible=true; portal.visible=true; particles.visible=true; castStage.visible=false;
@@ -490,7 +512,11 @@ function openLobby(){
   refreshLobby();
 }
 document.querySelectorAll('[data-ready]').forEach(button=>button.addEventListener('click',()=>readyPlayer(button.dataset.ready)));
-document.querySelector('#lobbyBackButton').addEventListener('click',()=>{lobbyPanel.classList.add('hidden');start.classList.remove('hidden');});
+document.querySelector('#lobbyBackButton').addEventListener('click',()=>{
+  resetLobby();
+  lobbyPanel.classList.add('hidden');
+  start.classList.remove('hidden');
+});
 const characterStageLabel=document.querySelector('#characterStageLabel');
 const characterRole=document.querySelector('#characterRole');
 const characterNote=document.querySelector('#characterNote');
