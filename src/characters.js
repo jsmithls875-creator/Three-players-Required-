@@ -33,6 +33,7 @@ function limb(group, a, b, radiusA, radiusB, material) {
 function makeHuman(character) {
   const group = new THREE.Group();
   group.userData.blinkParts = [];
+  group.userData.breathParts = [];
   const skin = mat(character.skin, .9), hair = mat(character.hair, .82), shirt = mat(character.outfit, .88), trousers = mat(character.pants, .9), shoes = mat(0x24232a, .62);
   const eyeWhite = mat(0xf8f4ef, .32), iris = mat(character.eye || 0x514039, .28), pupil = mat(0x10121a, .2), feature = mat(0x80594c);
   const seam = mat(0xffffff, .92);
@@ -52,6 +53,7 @@ function makeHuman(character) {
   ];
   const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,32),shirt);
   torso.position.set(0,1.03,0); torso.castShadow=true; torso.receiveShadow=true; group.add(torso);
+  group.userData.breathParts.push(torso);
   // Neck and softly shaped head, with ears and a subtle jaw.
   add(new THREE.CylinderGeometry(.065,.075,.16,24),skin,[0,1.49,0]);
   add(new THREE.SphereGeometry(.174,48,40),skin,[0,1.69,0],[.91,1.12,.88]);
@@ -62,6 +64,8 @@ function makeHuman(character) {
   for (const side of [-1,1]) {
     add(new THREE.SphereGeometry(.038,20,16),skin,[side*.166,1.68,0],[.72,1,.72]);
     const eyePart=add(new THREE.SphereGeometry(.039,32,24),eyeWhite,[side*.064,1.704,.148],[1.12,.82,.5]);
+    eyePart.userData.openScaleY = eyePart.scale.y;
+    eyePart.userData.openScaleY = eyePart.scale.y;
     group.userData.blinkParts.push(eyePart);
     add(new THREE.SphereGeometry(.025,28,20),iris,[side*.064,1.704,.164],[1,1,.56]);
     add(new THREE.SphereGeometry(.012,20,16),pupil,[side*.064,1.704,.176]);
@@ -169,6 +173,7 @@ function makeHuman(character) {
 function makePip() {
   const group = new THREE.Group();
   group.userData.blinkParts = [];
+  group.userData.breathParts = [];
   const fur = mat(0xf1d3ad,.9), cream = mat(0xffe7c9,.92), chocolate = mat(0x87533e), robe = mat(0x75469d,.72), robeTrim = mat(0xe5b6fa,.5,.15), hat = mat(0x553078,.65), pink = mat(0xd889a5);
   const eye = mat(0x25182e,.2), glowMat = mat(0xffd98a,.2,.1,0xffa83d,2.2);
   // Cat body, paws, tail and large expressive feline head.
@@ -195,7 +200,8 @@ function makePip() {
   tail.rotation.set(Math.PI/2,.2,-.7);
   // Bipedal stance: Pip walks upright on two short legs, like a tiny person.
   // Little wizard robe and collar.
-  mesh(group,new THREE.ConeGeometry(.39,.72,32),robe,[0,.72,0],[1,1,.88]);
+  const robeBody=mesh(group,new THREE.ConeGeometry(.39,.72,32),robe,[0,.72,0],[1,1,.88]);
+  group.userData.breathParts.push(robeBody);
   for (const side of [-1,1]) {
     limb(group,[side*.12,.48,.015],[side*.13,.17,.035],.075,.065,fur);
     mesh(group,new THREE.SphereGeometry(.095,16,12),cream,[side*.13,.105,.12],[1,.58,1.5]);
@@ -223,75 +229,3 @@ export function createCharacterFigure(character) {
     if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
   });
   return figure;
-}using System.Collections;
-using UnityEngine;
-
-public class LifelikeCharacterMotion : MonoBehaviour
-{
-    [Header("Blink Settings")]
-    public SkinnedMeshRenderer faceMesh;
-    public int blinkBlendShapeIndex = 0;
-    public float minBlinkInterval = 2.5f;
-    public float maxBlinkInterval = 6.0f;
-    public float blinkDuration = 0.14f;
-
-    [Header("Subtle Breathing")]
-    public Transform chestBone;
-    public float breathSpeed = 1.6f;
-    public float breathAmount = 0.008f;
-
-    private Vector3 chestBaseLocalPos;
-
-    private void Start()
-    {
-        if (chestBone != null)
-            chestBaseLocalPos = chestBone.localPosition;
-
-        StartCoroutine(BlinkRoutine());
-    }
-
-    private void Update()
-    {
-        if (chestBone != null)
-        {
-            float wave = Mathf.Sin(Time.time * breathSpeed);
-            chestBone.localPosition = chestBaseLocalPos + Vector3.up * (wave * breathAmount);
-        }
-    }
-
-    private IEnumerator BlinkRoutine()
-    {
-        while (true)
-        {
-            yield return new WaitForSeconds(Random.Range(minBlinkInterval, maxBlinkInterval));
-
-            // Occasional double-blink for realism
-            int blinks = Random.value < 0.15f ? 2 : 1;
-            for (int b = 0; b < blinks; b++)
-            {
-                yield return AnimateBlink(0f, 100f, blinkDuration * 0.45f);
-                yield return AnimateBlink(100f, 0f, blinkDuration * 0.55f);
-                if (b < blinks - 1)
-                    yield return new WaitForSeconds(0.06f);
-            }
-        }
-    }
-
-    private IEnumerator AnimateBlink(float from, float to, float duration)
-    {
-        if (faceMesh == null || blinkBlendShapeIndex < 0) yield break;
-
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            // Smooth ease-in-out curve
-            float smoothT = t * t * (3f - 2f * t);
-            float weight = Mathf.Lerp(from, to, smoothT);
-            faceMesh.SetBlendShapeWeight(blinkBlendShapeIndex, weight);
-            yield return null;
-        }
-        faceMesh.SetBlendShapeWeight(blinkBlendShapeIndex, to);
-    }
-}
