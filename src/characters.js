@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const CHARACTERS = [
   { id: 'cletus', name: 'Cletus', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xb77f65, hair: 0x17151a, outfit: 0x536b91, pants: 0x29364d, style: 'short' },
   { id: 'maddie', name: 'Maddie', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xe0ad8c, hair: 0xd8bd83, outfit: 0x9b607d, pants: 0x443047, style: 'long' },
-  { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x493a30, outfit: 0x557c68, pants: 0x303e3a, style: 'swept' },
+  { id: 'scott', name: 'Scott', role: 'Player character', note: 'Human character · appearance can be refined to match the book', skin: 0xd39a78, hair: 0x17151a, outfit: 0x242632, pants: 0x171a24, style: 'swept' },
   { id: 'pip', name: 'Pip', role: 'Dessert cat wizard · Guardian healer', note: 'A sweet little feline spellcaster with a healing glow', skin: 0xf0c7a4, hair: 0x8b5cba, outfit: 0x70439a, pants: 0x39244f, style: 'cat' }
 ];
 
@@ -61,6 +61,21 @@ function makeHuman(character) {
   } else {
     mesh(group, new THREE.SphereGeometry(.13,18,12), hair, [0,1.79,.1], [1.2,.55,.8]);
   }
+  // Scott's black over-ear headphones.
+  if (character.id === 'scott') {
+    const blackHeadphones = mat(0x101116, .38, .18);
+    for (const side of [-1, 1]) {
+      mesh(group,new THREE.SphereGeometry(.057,20,16),blackHeadphones,[side*.235,1.69,.005],[.72,1,1]);
+    }
+    const bandCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.235,1.7,.005),
+      new THREE.Vector3(-.22,1.88,.005),
+      new THREE.Vector3(0,1.96,.005),
+      new THREE.Vector3(.22,1.88,.005),
+      new THREE.Vector3(.235,1.7,.005)
+    ]);
+    mesh(group,new THREE.TubeGeometry(bandCurve,32,.025,10,false),blackHeadphones,[0,0,0]);
+  }
   // Maddie's signature accessories and makeup, based on the author's description.
   if (character.id === 'maddie') {
     const glasses = mat(0x302633, .35, .25);
@@ -100,11 +115,21 @@ function makeHuman(character) {
     limb(group,[side*.13,.42,.015],[side*.14,.12,.035],.08,.065,trousers);
     mesh(group,new THREE.SphereGeometry(.09,16,12),shoes,[side*.14,.085,.11],[1,.55,1.55]);
   }
-  // Subtle collar and clothing seams add definition to the outfit.
-  mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
+  // Refined collar and tailored jacket lapels for Scott's dressier look.
+  if (character.id === 'scott') {
+    const trim = mat(0xb8a783,.48,.12);
+    mesh(group,new THREE.TorusGeometry(.105,.018,8,24),trim,[0,1.34,.015],[1,.7,1]);
+    mesh(group,new THREE.BoxGeometry(.075,.28,.025),trim,[-.055,1.18,.22],[1,1,1]).rotation.z=-.22;
+    mesh(group,new THREE.BoxGeometry(.075,.28,.025),trim,[.055,1.18,.22],[1,1,1]).rotation.z=.22;
+    mesh(group,new THREE.SphereGeometry(.018,12,10),trim,[0,1.12,.245]);
+  } else {
+    mesh(group,new THREE.TorusGeometry(.105,.018,8,24),mat(0xd7c4b2,.7),[0,1.34,.015],[1,.7,1]);
+  }
   // Cletus is tall and thin, with dark hair, per the author's description.
   if (character.id === 'cletus') group.scale.set(.84, 1.13, .84);
   if (character.id === 'maddie') group.scale.set(.88, 1.02, .88);
+  // Scott is shorter than Cletus but taller than Maddie, and slim.
+  if (character.id === 'scott') group.scale.set(.86, .96, .86);
   return group;
 }
 function makePip() {
