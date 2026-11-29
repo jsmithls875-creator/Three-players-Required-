@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import './style.css';
+
+const mount = document.querySelector('#game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080711);
+scene.fog = new THREE.Fog(0x080711, 5, 19);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 1.65, 4.7);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+mount.appendChild(renderer.domElement);
+
+const material = (color, roughness=.8, metalness=0, emissive=0x000000, intensity=0) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity:intensity });
+const room = new THREE.Group(); scene.add(room);
+const wall = material(0x171522), floor = material(0x211b2a), wood = material(0x39283a), dark = material(0x090911,.35,.25);
+const purple = material(0x6b20a8,.3,.2,0x9b2bff,2.2);
+function box(name,size,pos,mat,cast=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.name=name;m.position.set(...pos);m.castShadow=cast;m.receiveShadow=true;room.add(m);return m;
+}
+box('floor',[12,.2,12],[0,-.12,0],floor);
+box('back wall',[12,4,.2],[0,2,-6],wall);box('left wall',[.2,4,12],[-6,2,0],wall);box('right wall',[.2,4,12],[6,2,0],wall);
+box('ceiling',[12,.2,12],[0,4,0],material(0x100e19),false);
+box('rug',[4,.025,3],[0,.005,1.1],material(0x302239),false);
+box('desk top',[2.6,.16,.9],[0,1.05,-3.65],wood);
+for(const x of [-1.12,1.12])for(const z of [-3.98,-3.32])box('desk leg',[.12,1,.12],[x,.52,z],dark);
+box('monitor body',[1.35,.88,.12],[0,1.62,-3.72],dark);
+const screen=box('mysterious computer screen',[1.19,.69,.025],[0,1.65,-3.645],material(0x030207,.2,0,0x160b20,.45),false);
+box('monitor stand',[.16,.28,.16],[0,1.13,-3.72],dark);box('monitor base',[.55,.06,.28],[0,1.08,-3.72],dark);
+box('keyboard',[.8,.035,.24],[0,1.16,-3.05],material(0x17151e),false);
+box('bed frame',[2.5,.35,3.1],[-3.5,.2,.1],wood);box('mattress',[2.42,.25,3.02],[-3.5,.48,.1],material(0x62546d));
+box('pillow',[1,.18,.6],[-3.5,.68,-.95],material(0xb6a9bd));box('blanket',[2.44,.12,1.75],[-3.5,.66,.55],material(0x29233a));
+box('wardrobe',[1.5,3,.8],[4.6,1.5,-5.45],material(0x241b2a));
+for(const x of [4.25,4.95])box('wardrobe door',[.66,2.8,.045],[x,1.5,-5.02],wood);
+scene.add(new THREE.HemisphereLight(0x9a83bf,0x17101d,.45));
+const moon=new THREE.DirectionalLight(0x9581c6,.7);moon.position.set(-4,7,4);moon.castShadow=true;scene.add(moon);
+const lamp=new THREE.PointLight(0x9c5bd7,18,8,2);lamp.position.set(0,2.9,-3.1);scene.add(lamp);
+const portal=new THREE.Group();portal.position.set(0,1.65,-3.60);scene.add(portal);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,12,64),purple);portal.add(ring);
+const core=new THREE.Mesh(new THREE.CircleGeometry(.34,48),new THREE.MeshBasicMaterial({color:0x10051d,transparent:true,opacity:.95}));portal.add(core);
+const glow=new THREE.PointLight(0x9b38ff,0,3);glow.position.set(0,1.8,-3.2);scene.add(glow);
+const particles=new THREE.Group();scene.add(particles);
+for(let i=0;i<30;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.012+Math.random()*.018,6,6),new THREE.MeshBasicMaterial({color:i%2?0xc68aff:0x7d32c7}));p.position.set((Math.random()-.5)*1.8,1.3+Math.random()*1.5,-3.4-Math.random()*.5);p.userData.phase=Math.random()*6.28;particles.add(p);}
+
+const keys=new Set(), touchMove=new Set();let yaw=0,pitch=0,started=false,locked=false,activated=false,dialogIndex=0,lookPointer=null,lastX=0,lastY=0;
+const clock=new THREE.Clock(), raycaster=new THREE.Raycaster(), interactables=[screen];
+const objective=document.querySelector('#objective'), start=document.querySelector('#start'), dialogue=document.querySelector('#dialogue'), dialogueText=document.querySelector('#dialogueText'), interactButton=document.querySelector('#interact');
+const lines=['The monitor flickers. A line of text appears: THREE PLAYERS REQUIRED.','A low hum vibrates through the room. The screen turns completely black.','Something moves behind the glass. A violet light spills across the desk.','A voice whispers from somewhere you cannot see: “You have been invited.”','The invitation is open. The story has only just begun.'];
+function say(text){dialogueText.textContent=text;dialogue.classList.remove('hidden');}
+function nextLine(){dialogIndex++;if(dialogIndex<lines.length)say(lines[dialogIndex]);else{dialogue.classList.add('hidden');objective.textContent='OBJECTIVE: The invitation is open';}}
+document.querySelector('#continue').addEventListener('click',nextLine);
+document.querySelector('#startButton').addEventListener('click',()=>{started=true;start.classList.add('hidden');objective.textContent='OBJECTIVE: Find the computer';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();});
+document.addEventListener('mousemove',e=>{if(!started||!locked)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.1,1.1);});
+document.addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key.toLowerCase()==='e')interact();});
+document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+renderer.domElement.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='mouse')return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.1,1.1);});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
+document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.add(key);});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>touchMove.delete(key)));});
+interactButton.addEventListener('click',interact);
+function interact(){if(!started||activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('There is nothing close enough to interact with. Move toward the computer and try again.');}
+function update(dt,t){if(!started)return;const f=(keys.has('w')||keys.has('arrowup')||touchMove.has('forward')?1:0)-(keys.has('s')||keys.has('arrowdown')||touchMove.has('back')?1:0);const s=(keys.has('d')||keys.has('arrowright')||touchMove.has('right')?1:0)-(keys.has('a')||keys.has('arrowleft')||touchMove.has('left')?1:0);const move=new THREE.Vector3(s,0,-f);if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(move,3.1*dt);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-5.35,5.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-5.35,5.35);}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const d=camera.position.distanceTo(new THREE.Vector3(0,1.65,-3.65));interactButton.style.display=(!activated&&d<3.3)?'block':'none';if(activated){ring.rotation.z=Math.sin(t*1.5)*.12;ring.scale.setScalar(1.2+Math.sin(t*3)*.08);glow.intensity=18+Math.sin(t*4)*5;}particles.children.forEach(p=>p.position.y+=Math.sin(t*1.5+p.userData.phase)*.0008);}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t);renderer.render(scene,camera);}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});

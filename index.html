@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#080711" />
+  <meta name="description" content="Three Players Required — The Invitation, a 3D fantasy horror adventure." />
+  <title>Three Players Required — The Invitation</title>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="hud">
+    <div class="brand">THREE PLAYERS REQUIRED <span>THE INVITATION · PROTOTYPE 0.1</span></div>
+    <div id="objective">OBJECTIVE: Explore the room</div>
+    <div id="crosshair">+</div>
+    <div id="hint">WASD / ARROWS to move · Mouse to look · E to interact</div>
+    <button id="interact" class="ui-button">INTERACT</button>
+    <div id="dialogue" class="panel hidden">
+      <div class="speaker">UNKNOWN SIGNAL</div>
+      <p id="dialogueText"></p>
+      <button id="continue" class="ui-button">CONTINUE</button>
+    </div>
+    <div id="start" class="panel start-panel">
+      <div class="eyebrow">AN INTERACTIVE FANTASY HORROR ADVENTURE</div>
+      <h1>THREE PLAYERS<br><em>REQUIRED</em></h1>
+      <p class="tagline">Three enter. Who will return?</p>
+      <p class="intro">A strange invitation appears on a computer screen. Something on the other side is waiting.</p>
+      <button id="startButton" class="ui-button primary">ENTER THE ROOM</button>
+      <small>Prototype chapter: The Invitation</small>
+    </div>
+    <div id="mobileControls">
+      <div class="pad">
+        <button data-move="forward">▲</button>
+        <div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
+      </div>
+      <div id="mobileLook">DRAG TO LOOK</div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
