@@ -65,6 +65,11 @@ document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started||e.pointerType==='mouse')return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;});
 renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.1,1.1);});
 renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
+const mobileLook=document.querySelector('#mobileLook');
+mobileLook.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;mobileLook.setPointerCapture(e.pointerId);});
+mobileLook.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.1,1.1);});
+mobileLook.addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
+mobileLook.addEventListener('pointercancel',e=>{if(e.pointerId===lookPointer)lookPointer=null;});
 document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.add(key);});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>touchMove.delete(key)));});
 interactButton.addEventListener('click',interact);
 function interact(){if(!started||activated)return;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);raycaster.set(camera.position,dir);const hits=raycaster.intersectObjects(interactables,false);if(hits.length&&hits[0].distance<3.2){activated=true;objective.textContent='OBJECTIVE: The signal has answered';screen.material=material(0x08020d,.2,0,0x5b168a,1.8);glow.intensity=22;ring.scale.setScalar(1.35);say(lines[0]);}else say('There is nothing close enough to interact with. Move toward the computer and try again.');}
