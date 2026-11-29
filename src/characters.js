@@ -143,13 +143,14 @@ function makePip() {
   mesh(group,new THREE.SphereGeometry(.28,24,18),fur,[0,.68,0],[1,.92,.85]);
   mesh(group,new THREE.SphereGeometry(.31,28,22),fur,[0,1.18,.02],[1.08,.94,.86]);
   for (const side of [-1,1]) {
-    const ear=mesh(group,new THREE.ConeGeometry(.115,.32,20),fur,[side*.205,1.48,-.005]);
+    const ear=mesh(group,new THREE.ConeGeometry(.15,.48,20),fur,[side*.205,1.52,-.005]);
     ear.rotation.z=side*-.2;
-    mesh(group,new THREE.ConeGeometry(.061,.22,16),pink,[side*.205,1.49,.045]);
+    mesh(group,new THREE.ConeGeometry(.082,.34,16),pink,[side*.205,1.54,.045]);
     mesh(group,new THREE.SphereGeometry(.035,12,10),eye,[side*.12,1.22,.275],[1,.8,.5]);
     mesh(group,new THREE.SphereGeometry(.023,12,10),mat(0xfff4dc,.3),[side*.12,1.22,.294]);
-    limb(group,[side*.17,.83,0],[side*.22,.4,.06],.09,.075,fur);
-    mesh(group,new THREE.SphereGeometry(.09,16,12),cream,[side*.22,.37,.08],[1,.65,1.1]);
+    // Short arms hang naturally at Pip's sides like a tiny upright person.
+    limb(group,[side*.2,.96,.02],[side*.34,.72,.12],.075,.06,fur);
+    mesh(group,new THREE.SphereGeometry(.075,16,12),cream,[side*.34,.69,.13],[1,.7,1.1]);
     // Whiskers.
     for(let i=0;i<2;i++){
       const whisker=limb(group,[side*.12,1.1,.25],[side*.34,1.12-i*.055,.26],.006,.003,cream);
@@ -159,8 +160,13 @@ function makePip() {
   mesh(group,new THREE.SphereGeometry(.027,12,10),pink,[0,1.15,.293]);
   const tail=mesh(group,new THREE.TorusGeometry(.22,.055,10,24,Math.PI*1.35),fur,[.22,.55,-.08]);
   tail.rotation.set(Math.PI/2,.2,-.7);
+  // Bipedal stance: Pip walks upright on two short legs, like a tiny person.
   // Little wizard robe and collar.
   mesh(group,new THREE.ConeGeometry(.39,.72,32),robe,[0,.72,0],[1,1,.88]);
+  for (const side of [-1,1]) {
+    limb(group,[side*.12,.48,.015],[side*.13,.17,.035],.075,.065,fur);
+    mesh(group,new THREE.SphereGeometry(.095,16,12),cream,[side*.13,.105,.12],[1,.58,1.5]);
+  }
   mesh(group,new THREE.TorusGeometry(.29,.035,10,32),robeTrim,[0,1.04,.01],[1,1,.9]);
   for(const side of [-1,1]) limb(group,[side*.2,.93,.03],[side*.38,.7,.1],.075,.06,fur);
   // Tall, floppy wizard hat with a dessert-like swirl and star accents.
@@ -174,6 +180,8 @@ function makePip() {
   const aura=new THREE.PointLight(0xffb95f,2.4,3);aura.position.set(.55,1.2,.08);group.add(aura);
   // A few candy-like buttons on the robe.
   for(let i=0;i<3;i++)mesh(group,new THREE.SphereGeometry(.035,12,10),i%2?pink:glowMat,[0,.82-i*.15,.32]);
+  // Pip is deliberately much shorter than the human cast.
+  group.scale.set(.78,.72,.78);
   return group;
 }
 export function createCharacterFigure(character) {
